@@ -6,6 +6,7 @@ const messages = {
     loading: "Đang mở ảnh chụp…",
     rect: "Hình chữ nhật", circle: "Hình tròn", oval: "Hình ôvan", shapeColor: "Màu khung hình",
     rectHint: "Kéo chéo để vẽ khung chữ nhật.", circleHint: "Kéo để vẽ khung hình tròn.", ovalHint: "Kéo chéo để vẽ khung ôvan.",
+    blur: "Làm mờ", blurHint: "Kéo qua nội dung nhạy cảm (email, token, số điện thoại) để làm mờ.",
     arrowHint: "Kéo từ đuôi đến đầu mũi tên.", textHint: "Bấm vị trí muốn đặt chữ.",
     textEntry: "Nhập chữ tại đây. Nhấn Enter để lưu hoặc Esc để hủy.",
     copied: "Đã sao chép ảnh",
@@ -20,6 +21,7 @@ const messages = {
     loading: "Opening screenshot…",
     rect: "Rectangle", circle: "Circle", oval: "Oval", shapeColor: "Shape color",
     rectHint: "Drag diagonally to draw a rectangle.", circleHint: "Drag to draw a circle.", ovalHint: "Drag diagonally to draw an oval.",
+    blur: "Blur", blurHint: "Drag over sensitive content (emails, tokens, phone numbers) to blur it.",
     arrowHint: "Drag from the tail to the tip of the arrow.", textHint: "Click where you want to place the text.",
     textEntry: "Type here. Press Enter to apply or Esc to cancel.",
     copied: "Image copied",
@@ -61,7 +63,28 @@ function bounds(start, end) {
   };
 }
 
+// Pixelates the base image under the box. It reads the original image, never the canvas,
+// so the result cannot be undone by removing other annotations.
+function drawMosaic(item) {
+  const box = bounds(item.start, item.end);
+  if (box.width < 1 || box.height < 1) return;
+  const cols = Math.max(1, Math.ceil(box.width / item.size));
+  const rows = Math.max(1, Math.ceil(box.height / item.size));
+  const small = new OffscreenCanvas(cols, rows);
+  const smallCtx = small.getContext("2d");
+  smallCtx.imageSmoothingQuality = "high";
+  smallCtx.drawImage(image, region.x + box.x, region.y + box.y, box.width, box.height, 0, 0, cols, rows);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(small, 0, 0, cols, rows, box.x, box.y, box.width, box.height);
+  ctx.restore();
+}
+
 function drawAnnotation(item) {
+  if (item.kind === "blur") {
+    drawMosaic(item);
+    return;
+  }
   ctx.save();
   ctx.fillStyle = item.color;
   ctx.strokeStyle = item.color;
@@ -142,7 +165,7 @@ function selectMode(next) {
   finishText();
   mode = next;
   gesture = null;
-  ["arrow", "rect", "circle", "oval", "text"].forEach(id => get(id).setAttribute("aria-pressed", String(mode === id)));
+  ["arrow", "rect", "circle", "oval", "blur", "text"].forEach(id => get(id).setAttribute("aria-pressed", String(mode === id)));
   hint.textContent = copy[mode + "Hint"];
   redraw();
 }
@@ -189,6 +212,8 @@ canvas.addEventListener("pointerdown", event => {
   if (mode === "arrow") {
     gesture.color = get("arrow-color").value;
     gesture.size = imageSize(4);
+  } else if (mode === "blur") {
+    gesture.size = imageSize(12); // mosaic block size
   } else {
     gesture.color = get("shape-color").value;
     gesture.size = imageSize(3);
@@ -205,7 +230,10 @@ canvas.addEventListener("pointermove", event => {
 canvas.addEventListener("pointerup", event => {
   if (gesture?.pointer !== event.pointerId) return;
   gesture.end = point(event);
-  if (Math.hypot(gesture.end.x - gesture.start.x, gesture.end.y - gesture.start.y) >= 2) {
+  const minimum = gesture.kind === "blur" ? 4 : 2;
+  const dx = Math.abs(gesture.end.x - gesture.start.x);
+  const dy = Math.abs(gesture.end.y - gesture.start.y);
+  if (gesture.kind === "blur" ? dx >= minimum && dy >= minimum : Math.hypot(dx, dy) >= minimum) {
     addAnnotation(gesture);
   }
   gesture = null;
@@ -220,7 +248,7 @@ canvas.addEventListener("lostpointercapture", event => {
 
 get("arrow").addEventListener("click", () => selectMode("arrow"));
 get("text").addEventListener("click", () => selectMode("text"));
-["rect", "circle", "oval"].forEach(id => get(id).addEventListener("click", () => selectMode(id)));
+["rect", "circle", "oval", "blur"].forEach(id => get(id).addEventListener("click", () => selectMode(id)));
 textValue.addEventListener("blur", () => finishText());
 textValue.addEventListener("keydown", event => {
   if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;

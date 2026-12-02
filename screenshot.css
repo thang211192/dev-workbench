@@ -14,6 +14,16 @@ input[type=color] { width: 27px; padding: 5px 3px; }
 .screen-reader { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
 #feedback { position: absolute; z-index: 1; top: 8px; right: 12px; margin: 0; padding: 7px 10px; border-radius: 7px; background: var(--workbench-accent); color: #fff; }
 #stage { flex: 1; min-width: 0; display: grid; place-items: center; overflow: hidden; background: var(--workbench-lilac); container-type: size; }
-#canvas-wrap { position: relative; }
-canvas { display: block; width: auto; height: auto; max-width: 100cqw; max-height: 100cqh; cursor: crosshair; touch-action: none; }
+#canvas-wrap { display: flex; flex-direction: column; align-items: flex-start; max-width: 100cqw; }
+#canvas-box { position: relative; }
+#edit-tools { gap: 2px; max-width: 100%; padding: 3px 5px; border: 1px solid var(--workbench-border); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--workbench-surface); }
+#edit-tools .tool-group { gap: 2px; padding-right: 4px; }
+#edit-tools button { width: 28px; height: 26px; border: 0; border-radius: 4px; background: transparent; color: var(--workbench-accent); }
+#edit-tools button:hover:not(:disabled) { background: color-mix(in srgb, var(--workbench-accent) 10%, transparent); }
+#edit-tools button[aria-pressed=true] { background: color-mix(in srgb, var(--workbench-accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workbench-accent) 45%, transparent); }
+#edit-tools button svg { width: 17px; height: 17px; }
+#edit-tools input[type=color] { appearance: none; width: 18px; height: 18px; margin: 0 3px; padding: 0; border: 1px solid color-mix(in srgb, var(--workbench-accent) 35%, transparent); border-radius: 50%; background: none; cursor: pointer; }
+#edit-tools input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+#edit-tools input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+canvas { display: block; width: auto; height: auto; max-width: 100cqw; max-height: calc(100cqh - 36px); cursor: crosshair; touch-action: none; }
 #text-value { position: absolute; width: min(300px, 100cqw); max-width: var(--entry-width); height: 1.35em; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 1px dashed var(--workbench-accent); background: #ffffffcc; font: 600 22px/1.35 "Segoe UI", sans-serif; text-shadow: 0 0 2px var(--workbench-muted); }

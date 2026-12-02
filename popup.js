@@ -1,4 +1,4 @@
-import { openScreenshotOverlay } from "./screenshot-overlay.js";
+import { startScreenshotCapture } from "./screenshot-overlay.js";
 import { startColorPicker } from "./color-picker.js";
 import { openLinkExtractor } from "./link-extractor.js";
 import { setupSeo } from "./seo-meta.js";
@@ -46,7 +46,7 @@ const messages = {
     settingsError: "Could not update settings. Reopen the extension to try again.",
     colorSummary: "Pick colors from a web page",
     colorOpenError: "Could not start the color picker on this page. Try another web page.",
-    screenshotTitle: "Screenshot", screenshotSummary: "Select a region, draw arrows and add text",
+    screenshotTitle: "Screenshot", screenshotSummary: "Capture an area, the screen or a full page",
     screenshotError: "Could not open the screenshot editor on this page. Try another web page.",
     linkTitle: "Link Extractor", linkSummary: "Select a block, filter and copy URLs",
     linkError: "Could not open the link extractor on this page.",
@@ -272,13 +272,10 @@ openScreenshot.addEventListener("click", async () => {
       window.close();
       return;
     }
-    const image = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
-    const [current] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
-    if (current?.id !== tab.id || current.url !== tab.url) throw new Error();
     const [injection] = await chrome.scripting.executeScript({
       target: { tabId: tab.id, documentIds: [target.documentId] },
-      func: openScreenshotOverlay,
-      args: [chrome.runtime.getURL("screenshot.html"), image, language.value]
+      func: startScreenshotCapture,
+      args: [chrome.runtime.getURL("screenshot.html"), language.value]
     });
     if (!injection?.result) throw new Error();
     window.close();

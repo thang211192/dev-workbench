@@ -1,9 +1,11 @@
 const messages = {
   vi: {
-    title: "Chụp màn hình", crop: "Dùng vùng đã chọn", full: "Dùng toàn bộ ảnh",
+    title: "Chụp màn hình", 
     arrow: "Mũi tên", text: "Văn bản", arrowColor: "Màu mũi tên", textColor: "Màu chữ",
     undo: "Hoàn tác", save: "Tải PNG", copyImage: "Sao chép ảnh", close: "Đóng",
-    loading: "Đang mở ảnh chụp…", cropHint: "Kéo chuột trên ảnh để chọn vùng cần giữ.",
+    loading: "Đang mở ảnh chụp…",
+    rect: "Hình chữ nhật", circle: "Hình tròn", oval: "Hình ôvan", shapeColor: "Màu khung hình",
+    rectHint: "Kéo chéo để vẽ khung chữ nhật.", circleHint: "Kéo để vẽ khung hình tròn.", ovalHint: "Kéo chéo để vẽ khung ôvan.",
     arrowHint: "Kéo từ đuôi đến đầu mũi tên.", textHint: "Bấm vị trí muốn đặt chữ.",
     textEntry: "Nhập chữ tại đây. Nhấn Enter để lưu hoặc Esc để hủy.",
     copied: "Đã sao chép ảnh",
@@ -12,10 +14,12 @@ const messages = {
     saveError: "Không tạo được ảnh PNG. Hãy thử lại."
   },
   en: {
-    title: "Screenshot", crop: "Use selection", full: "Use entire image",
+    title: "Screenshot", 
     arrow: "Arrow", text: "Text", arrowColor: "Arrow color", textColor: "Text color",
     undo: "Undo", save: "Download PNG", copyImage: "Copy image", close: "Close",
-    loading: "Opening screenshot…", cropHint: "Drag over the image to select the area to keep.",
+    loading: "Opening screenshot…",
+    rect: "Rectangle", circle: "Circle", oval: "Oval", shapeColor: "Shape color",
+    rectHint: "Drag diagonally to draw a rectangle.", circleHint: "Drag to draw a circle.", ovalHint: "Drag diagonally to draw an oval.",
     arrowHint: "Drag from the tail to the tip of the arrow.", textHint: "Click where you want to place the text.",
     textEntry: "Type here. Press Enter to apply or Esc to cancel.",
     copied: "Image copied",
@@ -32,17 +36,15 @@ const get = id => document.getElementById(id);
 const canvas = get("image");
 const ctx = canvas.getContext("2d");
 const hint = get("hint");
-const cropButton = get("crop");
 const textValue = get("text-value");
 const feedback = get("feedback");
 const annotations = [];
 let image;
 let region;
-let selection;
 let gesture;
 let textDraft;
 let feedbackTimer;
-let mode = "crop";
+let mode = "arrow";
 
 function point(event) {
   const rect = canvas.getBoundingClientRect();
@@ -91,6 +93,19 @@ function drawAnnotation(item) {
     ctx.strokeStyle = "#fff";
     ctx.stroke();
     ctx.fill();
+  } else if (item.kind === "rect" || item.kind === "circle" || item.kind === "oval") {
+    let { start, end } = item;
+    if (item.kind === "circle") {
+      const side = Math.max(Math.abs(end.x - start.x), Math.abs(end.y - start.y));
+      end = { x: start.x + Math.sign(end.x - start.x || 1) * side, y: start.y + Math.sign(end.y - start.y || 1) * side };
+    }
+    const box = bounds(start, end);
+    ctx.lineWidth = item.size;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    if (item.kind === "rect") ctx.rect(box.x, box.y, box.width, box.height);
+    else ctx.ellipse(box.x + box.width / 2, box.y + box.height / 2, box.width / 2, box.height / 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
   } else {
     ctx.font = `600 ${item.size}px "Segoe UI", sans-serif`;
     ctx.textBaseline = "top";
@@ -107,19 +122,8 @@ function drawAnnotation(item) {
 function redraw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(image, region.x, region.y, region.width, region.height, 0, 0, canvas.width, canvas.height);
-  if (mode === "crop" && selection?.width && selection?.height) {
-    const { x, y, width, height } = selection;
-    ctx.fillStyle = "#27163ea0";
-    ctx.fillRect(0, 0, canvas.width, y);
-    ctx.fillRect(0, y + height, canvas.width, canvas.height - y - height);
-    ctx.fillRect(0, y, x, height);
-    ctx.fillRect(x + width, y, canvas.width - x - width, height);
-    ctx.strokeStyle = "#f5a9e8";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, width, height);
-  }
   annotations.forEach(drawAnnotation);
-  if (gesture?.kind === "arrow") drawAnnotation(gesture);
+  if (gesture) drawAnnotation(gesture);
 }
 
 function finishText(keep = true) {
@@ -138,8 +142,7 @@ function selectMode(next) {
   finishText();
   mode = next;
   gesture = null;
-  get("arrow").setAttribute("aria-pressed", String(mode === "arrow"));
-  get("text").setAttribute("aria-pressed", String(mode === "text"));
+  ["arrow", "rect", "circle", "oval", "text"].forEach(id => get(id).setAttribute("aria-pressed", String(mode === id)));
   hint.textContent = copy[mode + "Hint"];
   redraw();
 }
@@ -148,7 +151,6 @@ function useRegion(next) {
   region = { ...next };
   canvas.width = region.width;
   canvas.height = region.height;
-  get("crop-tools").hidden = true;
   get("edit-tools").hidden = false;
   selectMode("arrow");
   get("arrow").focus();
@@ -188,8 +190,8 @@ canvas.addEventListener("pointerdown", event => {
     gesture.color = get("arrow-color").value;
     gesture.size = imageSize(4);
   } else {
-    selection = bounds(start, start);
-    cropButton.disabled = true;
+    gesture.color = get("shape-color").value;
+    gesture.size = imageSize(3);
   }
   redraw();
 });
@@ -197,17 +199,13 @@ canvas.addEventListener("pointerdown", event => {
 canvas.addEventListener("pointermove", event => {
   if (gesture?.pointer !== event.pointerId) return;
   gesture.end = point(event);
-  if (mode === "crop") selection = bounds(gesture.start, gesture.end);
   redraw();
 });
 
 canvas.addEventListener("pointerup", event => {
   if (gesture?.pointer !== event.pointerId) return;
   gesture.end = point(event);
-  if (gesture.kind === "crop") {
-    selection = bounds(gesture.start, gesture.end);
-    cropButton.disabled = !selection.width || !selection.height;
-  } else if (Math.hypot(gesture.end.x - gesture.start.x, gesture.end.y - gesture.start.y) >= 2) {
+  if (Math.hypot(gesture.end.x - gesture.start.x, gesture.end.y - gesture.start.y) >= 2) {
     addAnnotation(gesture);
   }
   gesture = null;
@@ -216,15 +214,13 @@ canvas.addEventListener("pointerup", event => {
 
 canvas.addEventListener("lostpointercapture", event => {
   if (gesture?.pointer !== event.pointerId) return;
-  if (gesture.kind === "crop") selection = null;
   gesture = null;
   redraw();
 });
 
-cropButton.addEventListener("click", () => useRegion(selection));
-get("full").addEventListener("click", () => useRegion(region));
 get("arrow").addEventListener("click", () => selectMode("arrow"));
 get("text").addEventListener("click", () => selectMode("text"));
+["rect", "circle", "oval"].forEach(id => get(id).addEventListener("click", () => selectMode(id)));
 textValue.addEventListener("blur", () => finishText());
 textValue.addEventListener("keydown", event => {
   if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
@@ -232,10 +228,20 @@ textValue.addEventListener("keydown", event => {
   finishText(event.key === "Enter");
   get("text").focus();
 });
-get("undo").addEventListener("click", () => {
+function undo() {
+  if (!annotations.length) return;
   annotations.pop();
   get("undo").disabled = !annotations.length;
   redraw();
+}
+
+get("undo").addEventListener("click", undo);
+window.addEventListener("keydown", event => {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
+  // Let the text field keep its native undo while typing.
+  if (textDraft || event.isComposing || gesture) return;
+  event.preventDefault();
+  undo();
 });
 function report(message) {
   clearTimeout(feedbackTimer);
@@ -291,13 +297,8 @@ async function initialize(dataUrl, language) {
   try {
     const blob = await (await fetch(dataUrl)).blob();
     image = await createImageBitmap(blob);
-    region = { x: 0, y: 0, width: image.width, height: image.height };
-    canvas.width = region.width;
-    canvas.height = region.height;
     get("stage").hidden = false;
-    get("crop-tools").hidden = false;
-    hint.textContent = copy.cropHint;
-    redraw();
+    useRegion({ x: 0, y: 0, width: image.width, height: image.height });
   } catch {
     report(copy.loadError);
   }

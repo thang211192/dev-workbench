@@ -1,11 +1,18 @@
 const messages = {
   vi: {
-    title: "Chụp màn hình", 
-    arrow: "Mũi tên", text: "Văn bản", arrowColor: "Màu mũi tên", textColor: "Màu chữ",
-    undo: "Hoàn tác", save: "Tải PNG", copyImage: "Sao chép ảnh", close: "Đóng",
+    title: "Chụp màn hình",
+    select: "Chọn và chỉnh sửa", selectHint: "Bấm vào một chú thích để chọn. Kéo để di chuyển, kéo ô vuông để đổi kích thước, nhấn Delete để xóa.",
+    arrow: "Mũi tên", text: "Văn bản", color: "Màu chú thích",
+    line: "Đường thẳng", lineHint: "Kéo từ điểm đầu đến điểm cuối của đường thẳng.",
+    pen: "Bút vẽ", penHint: "Giữ chuột và kéo để vẽ tự do.",
+    size: "Độ dày nét và cỡ chữ", size0: "Nhỏ", size1: "Vừa", size2: "Lớn", size3: "Rất lớn",
+    undo: "Hoàn tác", redo: "Làm lại", delete: "Xóa chú thích",
+    save: "Tải PNG", copyImage: "Sao chép ảnh", close: "Đóng",
     loading: "Đang mở ảnh chụp…",
-    rect: "Hình chữ nhật", circle: "Hình tròn", oval: "Hình ôvan", shapeColor: "Màu khung hình",
+    rect: "Hình chữ nhật", circle: "Hình tròn", oval: "Hình ôvan",
     rectHint: "Kéo chéo để vẽ khung chữ nhật.", circleHint: "Kéo để vẽ khung hình tròn.", ovalHint: "Kéo chéo để vẽ khung ôvan.",
+    highlight: "Bút dạ quang", highlightHint: "Kéo qua chữ cần nhấn mạnh để tô nền vàng trong suốt.",
+    step: "Đánh số bước", stepHint: "Bấm để đặt số bước; số tự tăng dần (1, 2, 3…).",
     blur: "Làm mờ", blurHint: "Kéo qua nội dung nhạy cảm (email, token, số điện thoại) để làm mờ.",
     arrowHint: "Kéo từ đuôi đến đầu mũi tên.", textHint: "Bấm vị trí muốn đặt chữ.",
     textEntry: "Nhập chữ tại đây. Nhấn Enter để lưu hoặc Esc để hủy.",
@@ -15,12 +22,19 @@ const messages = {
     saveError: "Không tạo được ảnh PNG. Hãy thử lại."
   },
   en: {
-    title: "Screenshot", 
-    arrow: "Arrow", text: "Text", arrowColor: "Arrow color", textColor: "Text color",
-    undo: "Undo", save: "Download PNG", copyImage: "Copy image", close: "Close",
+    title: "Screenshot",
+    select: "Select and edit", selectHint: "Click an annotation to select it. Drag to move, drag a square handle to resize, press Delete to remove.",
+    arrow: "Arrow", text: "Text", color: "Annotation color",
+    line: "Line", lineHint: "Drag from the start to the end of the line.",
+    pen: "Pen", penHint: "Press and drag to draw freehand.",
+    size: "Stroke width and text size", size0: "Small", size1: "Medium", size2: "Large", size3: "X-large",
+    undo: "Undo", redo: "Redo", delete: "Delete annotation",
+    save: "Download PNG", copyImage: "Copy image", close: "Close",
     loading: "Opening screenshot…",
-    rect: "Rectangle", circle: "Circle", oval: "Oval", shapeColor: "Shape color",
+    rect: "Rectangle", circle: "Circle", oval: "Oval",
     rectHint: "Drag diagonally to draw a rectangle.", circleHint: "Drag to draw a circle.", ovalHint: "Drag diagonally to draw an oval.",
+    highlight: "Highlighter", highlightHint: "Drag over the text to emphasize with a translucent yellow highlight.",
+    step: "Number steps", stepHint: "Click to place a step number; it increases automatically (1, 2, 3…).",
     blur: "Blur", blurHint: "Drag over sensitive content (emails, tokens, phone numbers) to blur it.",
     arrowHint: "Drag from the tail to the tip of the arrow.", textHint: "Click where you want to place the text.",
     textEntry: "Type here. Press Enter to apply or Esc to cancel.",
@@ -30,6 +44,14 @@ const messages = {
     saveError: "Could not create the PNG. Try again."
   }
 };
+
+// Size presets multiply each tool's base size (CSS pixels on the displayed image).
+const SCALES = [.65, 1, 1.6, 2.5];
+const BASE_SIZE = { arrow: 4, line: 3, pen: 3, rect: 3, circle: 3, oval: 3, step: 14, text: 22 };
+const MODES = ["select", "arrow", "line", "pen", "rect", "circle", "oval", "step", "highlight", "blur", "text"];
+const BOX_KINDS = ["rect", "circle", "oval", "highlight", "blur"];
+const LINE_KINDS = ["arrow", "line"];
+const HISTORY_LIMIT = 100;
 
 let copy = messages.vi;
 let parentOrigin;
@@ -41,9 +63,14 @@ const hint = get("hint");
 const textValue = get("text-value");
 const feedback = get("feedback");
 const annotations = [];
+// Each entry is the full list of annotations after one change, so Undo/Redo just swap snapshots.
+const history = [[]];
+let cursor = 0;
 let image;
 let region;
-let gesture;
+let gesture; // annotation being drawn
+let drag; // selected annotation being moved or resized
+let selected = -1;
 let textDraft;
 let feedbackTimer;
 let mode = "arrow";
@@ -61,6 +88,20 @@ function bounds(start, end) {
     x: Math.min(start.x, end.x), y: Math.min(start.y, end.y),
     width: Math.abs(start.x - end.x), height: Math.abs(start.y - end.y)
   };
+}
+
+function squareEnd(start, end) {
+  const side = Math.max(Math.abs(end.x - start.x), Math.abs(end.y - start.y));
+  return { x: start.x + Math.sign(end.x - start.x || 1) * side, y: start.y + Math.sign(end.y - start.y || 1) * side };
+}
+
+const hasColor = kind => kind !== "highlight" && kind !== "blur";
+const textFont = item => `600 ${item.size}px "Segoe UI", sans-serif`;
+const currentScale = () => SCALES[Number(get("size").value)] ?? 1;
+
+function contrastInk(color) {
+  const [r, g, b] = color.slice(1).match(/../g).map(channel => Number.parseInt(channel, 16));
+  return r * .299 + g * .587 + b * .114 > 170 ? "#2e1b3d" : "#fff";
 }
 
 // Pixelates the base image under the box. It reads the original image, never the canvas,
@@ -85,10 +126,33 @@ function drawAnnotation(item) {
     drawMosaic(item);
     return;
   }
+  if (item.kind === "highlight") {
+    const box = bounds(item.start, item.end);
+    ctx.save();
+    ctx.globalAlpha = .4;
+    ctx.fillStyle = "#ffe600";
+    ctx.fillRect(box.x, box.y, box.width, box.height);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.fillStyle = item.color;
   ctx.strokeStyle = item.color;
-  if (item.kind === "arrow") {
+  if (item.kind === "step") {
+    const radius = item.size;
+    const label = String(item.number);
+    ctx.beginPath();
+    ctx.arc(item.start.x, item.start.y, radius, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(2, radius * .16);
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+    ctx.fill();
+    ctx.fillStyle = contrastInk(item.color);
+    ctx.font = `700 ${radius * (label.length > 2 ? .8 : label.length > 1 ? 1.05 : 1.25)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, item.start.x, item.start.y + radius * .06);
+  } else if (item.kind === "arrow") {
     const { start, end } = item;
     const distance = Math.hypot(end.x - start.x, end.y - start.y);
     if (distance < 1) {
@@ -116,13 +180,29 @@ function drawAnnotation(item) {
     ctx.strokeStyle = "#fff";
     ctx.stroke();
     ctx.fill();
-  } else if (item.kind === "rect" || item.kind === "circle" || item.kind === "oval") {
-    let { start, end } = item;
-    if (item.kind === "circle") {
-      const side = Math.max(Math.abs(end.x - start.x), Math.abs(end.y - start.y));
-      end = { x: start.x + Math.sign(end.x - start.x || 1) * side, y: start.y + Math.sign(end.y - start.y || 1) * side };
+  } else if (item.kind === "line") {
+    ctx.lineCap = "round";
+    ctx.lineWidth = item.size;
+    ctx.beginPath();
+    ctx.moveTo(item.start.x, item.start.y);
+    ctx.lineTo(item.end.x, item.end.y);
+    ctx.stroke();
+  } else if (item.kind === "pen") {
+    const points = item.points;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = item.size;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    if (points.length === 1) ctx.lineTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length - 1; index++) {
+      const mid = { x: (points[index].x + points[index + 1].x) / 2, y: (points[index].y + points[index + 1].y) / 2 };
+      ctx.quadraticCurveTo(points[index].x, points[index].y, mid.x, mid.y);
     }
-    const box = bounds(start, end);
+    if (points.length > 1) ctx.lineTo(points.at(-1).x, points.at(-1).y);
+    ctx.stroke();
+  } else if (BOX_KINDS.includes(item.kind)) {
+    const box = itemBox(item);
     ctx.lineWidth = item.size;
     ctx.lineJoin = "round";
     ctx.beginPath();
@@ -130,23 +210,193 @@ function drawAnnotation(item) {
     else ctx.ellipse(box.x + box.width / 2, box.y + box.height / 2, box.width / 2, box.height / 2, 0, 0, Math.PI * 2);
     ctx.stroke();
   } else {
-    ctx.font = `600 ${item.size}px "Segoe UI", sans-serif`;
+    ctx.font = textFont(item);
     ctx.textBaseline = "top";
     ctx.lineJoin = "round";
     ctx.lineWidth = Math.max(2, item.size * .12);
-    const [r, g, b] = item.color.slice(1).match(/../g).map(channel => Number.parseInt(channel, 16));
-    ctx.strokeStyle = r * .299 + g * .587 + b * .114 > 170 ? "#2e1b3d" : "#fff";
+    ctx.strokeStyle = contrastInk(item.color);
     ctx.strokeText(item.value, item.start.x, item.start.y);
     ctx.fillText(item.value, item.start.x, item.start.y);
   }
   ctx.restore();
 }
 
-function redraw() {
+// Bounding box of an annotation in image pixels.
+function itemBox(item) {
+  if (item.kind === "pen") {
+    const xs = item.points.map(p => p.x);
+    const ys = item.points.map(p => p.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  }
+  if (item.kind === "step") return { x: item.start.x - item.size, y: item.start.y - item.size, width: item.size * 2, height: item.size * 2 };
+  if (item.kind === "text") {
+    ctx.save();
+    ctx.font = textFont(item);
+    const width = ctx.measureText(item.value).width;
+    ctx.restore();
+    return { x: item.start.x, y: item.start.y, width, height: item.size * 1.2 };
+  }
+  return bounds(item.start, item.kind === "circle" ? squareEnd(item.start, item.end) : item.end);
+}
+
+const inflate = (box, amount) => ({ x: box.x - amount, y: box.y - amount, width: box.width + amount * 2, height: box.height + amount * 2 });
+const inside = (box, p) => box.width >= 0 && box.height >= 0 && p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height;
+
+function distanceToSegment(p, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lengthSquared = dx * dx + dy * dy;
+  const t = lengthSquared ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared)) : 0;
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+function hitItem(item, p, tolerance) {
+  const reach = Math.max(tolerance, (item.size ?? 0) / 2);
+  switch (item.kind) {
+    case "arrow":
+    case "line":
+      return distanceToSegment(p, item.start, item.end) <= reach;
+    case "pen":
+      return item.points.length === 1
+        ? Math.hypot(p.x - item.points[0].x, p.y - item.points[0].y) <= reach
+        : item.points.some((q, index) => index && distanceToSegment(p, item.points[index - 1], q) <= reach);
+    case "rect": {
+      const box = itemBox(item);
+      return inside(inflate(box, reach), p) && !inside(inflate(box, -reach), p);
+    }
+    case "circle":
+    case "oval": {
+      const box = itemBox(item);
+      const rx = Math.max(1, box.width / 2);
+      const ry = Math.max(1, box.height / 2);
+      const d = Math.hypot((p.x - box.x - rx) / rx, (p.y - box.y - ry) / ry);
+      return Math.abs(d - 1) * Math.min(rx, ry) <= reach;
+    }
+    case "step":
+      return Math.hypot(p.x - item.start.x, p.y - item.start.y) <= item.size + tolerance;
+    default:
+      return inside(inflate(itemBox(item), tolerance / 2), p);
+  }
+}
+
+function corners(box) {
+  return [
+    { x: box.x, y: box.y }, { x: box.x + box.width, y: box.y },
+    { x: box.x + box.width, y: box.y + box.height }, { x: box.x, y: box.y + box.height }
+  ];
+}
+
+// Resize handles: both ends of a line or arrow, the four corners of boxes and freehand strokes.
+function handlesFor(item) {
+  if (LINE_KINDS.includes(item.kind)) return [item.start, item.end];
+  if (BOX_KINDS.includes(item.kind) || item.kind === "pen") return corners(itemBox(item));
+  return [];
+}
+
+function resized(origin, index, p) {
+  const next = structuredClone(origin);
+  if (LINE_KINDS.includes(origin.kind)) {
+    next[index === 0 ? "start" : "end"] = p;
+  } else if (origin.kind === "pen") {
+    const all = corners(itemBox(origin));
+    const anchor = all[(index + 2) % 4];
+    const corner = all[index];
+    const sx = Math.abs(corner.x - anchor.x) < 1 ? 1 : (p.x - anchor.x) / (corner.x - anchor.x);
+    const sy = Math.abs(corner.y - anchor.y) < 1 ? 1 : (p.y - anchor.y) / (corner.y - anchor.y);
+    next.points = origin.points.map(q => ({ x: anchor.x + (q.x - anchor.x) * sx, y: anchor.y + (q.y - anchor.y) * sy }));
+  } else {
+    next.start = corners(itemBox(origin))[(index + 2) % 4];
+    next.end = p;
+  }
+  return next;
+}
+
+function moved(origin, dx, dy) {
+  const next = structuredClone(origin);
+  for (const p of [next.start, next.end, ...(next.points ?? [])]) {
+    if (!p) continue;
+    p.x += dx;
+    p.y += dy;
+  }
+  return next;
+}
+
+function drawSelection(item) {
+  const unit = imageSize(1);
+  ctx.save();
+  ctx.strokeStyle = "#2563eb";
+  ctx.fillStyle = "#fff";
+  ctx.lineWidth = Math.max(1, unit * 1.5);
+  if (!LINE_KINDS.includes(item.kind)) {
+    const box = inflate(itemBox(item), unit * 4);
+    ctx.setLineDash([unit * 5, unit * 3]);
+    ctx.strokeRect(box.x, box.y, box.width, box.height);
+    ctx.setLineDash([]);
+  }
+  const half = unit * 4;
+  for (const h of handlesFor(item)) {
+    ctx.fillRect(h.x - half, h.y - half, half * 2, half * 2);
+    ctx.strokeRect(h.x - half, h.y - half, half * 2, half * 2);
+  }
+  ctx.restore();
+}
+
+// ui=false renders the clean image for export (no selection outline or handles).
+function redraw(ui = true) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(image, region.x, region.y, region.width, region.height, 0, 0, canvas.width, canvas.height);
-  annotations.forEach(drawAnnotation);
+  let step = 0;
+  for (const item of annotations) {
+    if (item.kind === "step") item.number = ++step; // numbers follow what still exists
+    drawAnnotation(item);
+  }
   if (gesture) drawAnnotation(gesture);
+  if (ui && annotations[selected]) drawSelection(annotations[selected]);
+}
+
+function syncControls() {
+  get("undo").disabled = cursor === 0;
+  get("redo").disabled = cursor === history.length - 1;
+  get("delete").disabled = selected < 0;
+}
+
+function commit() {
+  history.length = cursor + 1;
+  history.push(structuredClone(annotations));
+  if (history.length > HISTORY_LIMIT + 1) history.shift();
+  cursor = history.length - 1;
+  syncControls();
+}
+
+function restore(index) {
+  cursor = index;
+  annotations.splice(0, annotations.length, ...structuredClone(history[index]));
+  selected = -1;
+  syncControls();
+  redraw();
+}
+
+function undo() {
+  if (cursor > 0) restore(cursor - 1);
+}
+
+function redo() {
+  if (cursor < history.length - 1) restore(cursor + 1);
+}
+
+function addAnnotation(item) {
+  annotations.push(item);
+  commit();
+}
+
+function removeSelected() {
+  if (selected < 0) return;
+  annotations.splice(selected, 1);
+  selected = -1;
+  commit();
+  redraw();
 }
 
 function finishText(keep = true) {
@@ -165,8 +415,12 @@ function selectMode(next) {
   finishText();
   mode = next;
   gesture = null;
-  ["arrow", "rect", "circle", "oval", "blur", "text"].forEach(id => get(id).setAttribute("aria-pressed", String(mode === id)));
+  drag = null;
+  selected = -1;
+  canvas.style.cursor = mode === "select" ? "default" : "";
+  MODES.forEach(id => get(id).setAttribute("aria-pressed", String(mode === id)));
   hint.textContent = copy[mode + "Hint"];
+  syncControls();
   redraw();
 }
 
@@ -179,27 +433,83 @@ function useRegion(next) {
   get("arrow").focus();
 }
 
-function addAnnotation(item) {
-  annotations.push(item);
-  get("undo").disabled = false;
-}
-
 function imageSize(cssPixels) {
   return cssPixels * canvas.width / canvas.getBoundingClientRect().width;
+}
+
+// Shows the selected annotation's color and size in the shared controls.
+function syncFromSelected() {
+  const item = annotations[selected];
+  if (!item) return;
+  if (hasColor(item.kind) && /^#[0-9a-f]{6}$/i.test(item.color)) get("color").value = item.color;
+  if (item.scale) {
+    let best = 0;
+    SCALES.forEach((scale, index) => { if (Math.abs(scale - item.scale) < Math.abs(SCALES[best] - item.scale)) best = index; });
+    get("size").value = String(best);
+  }
+}
+
+function hoverCursor(p) {
+  const item = annotations[selected];
+  const reach = imageSize(8);
+  if (item && handlesFor(item).some(h => Math.abs(h.x - p.x) <= reach && Math.abs(h.y - p.y) <= reach)) canvas.style.cursor = "pointer";
+  else canvas.style.cursor = annotations.some(candidate => hitItem(candidate, p, imageSize(6))) ? "move" : "default";
+}
+
+function startSelect(event, start) {
+  const item = annotations[selected];
+  const reach = imageSize(8);
+  const handle = item ? handlesFor(item).findIndex(h => Math.abs(h.x - start.x) <= reach && Math.abs(h.y - start.y) <= reach) : -1;
+  if (handle < 0) {
+    selected = -1;
+    for (let index = annotations.length - 1; index >= 0; index--) {
+      if (hitItem(annotations[index], start, imageSize(6))) {
+        selected = index;
+        break;
+      }
+    }
+    syncFromSelected();
+  }
+  syncControls();
+  if (selected >= 0) {
+    canvas.setPointerCapture(event.pointerId);
+    drag = {
+      pointer: event.pointerId, index: selected, handle, from: start,
+      origin: structuredClone(annotations[selected]), changed: false
+    };
+  }
+  redraw();
+}
+
+function updateDrag(p) {
+  const dx = p.x - drag.from.x;
+  const dy = p.y - drag.from.y;
+  if (drag.handle < 0) annotations[drag.index] = moved(drag.origin, dx, dy);
+  else annotations[drag.index] = resized(drag.origin, drag.handle, p);
+  drag.changed ||= dx !== 0 || dy !== 0;
+  redraw();
 }
 
 canvas.addEventListener("pointerdown", event => {
   if (!event.isPrimary || event.button !== 0 || !image) return;
   const start = point(event);
+  if (mode === "select") {
+    startSelect(event, start);
+    return;
+  }
+  selected = -1;
+  syncControls();
   if (mode === "text") {
     // Keep the browser's pointer focus change from overriding the input focus.
     event.preventDefault();
     finishText();
     const rect = canvas.getBoundingClientRect();
-    const color = get("text-color").value;
-    textDraft = { kind: "text", start, size: imageSize(22), color };
+    const color = get("color").value;
+    const scale = currentScale();
+    textDraft = { kind: "text", start, size: imageSize(BASE_SIZE.text * scale), scale, color };
     textValue.style.left = `${start.x / canvas.width * 100}%`;
     textValue.style.top = `${start.y / canvas.height * 100}%`;
+    textValue.style.fontSize = `${BASE_SIZE.text * scale}px`;
     textValue.style.setProperty("--entry-width", `${Math.max(40, rect.width * (1 - start.x / canvas.width))}px`);
     textValue.style.color = color;
     textValue.hidden = false;
@@ -207,48 +517,81 @@ canvas.addEventListener("pointerdown", event => {
     textValue.focus();
     return;
   }
+  if (mode === "step") {
+    const scale = currentScale();
+    addAnnotation({ kind: "step", start, color: get("color").value, scale, size: imageSize(BASE_SIZE.step * scale) });
+    redraw();
+    return;
+  }
   canvas.setPointerCapture(event.pointerId);
   gesture = { kind: mode, pointer: event.pointerId, start, end: start };
-  if (mode === "arrow") {
-    gesture.color = get("arrow-color").value;
-    gesture.size = imageSize(4);
+  if (mode === "pen") gesture.points = [start];
+  if (hasColor(mode)) {
+    const scale = currentScale();
+    gesture.color = get("color").value;
+    gesture.scale = scale;
+    gesture.size = imageSize(BASE_SIZE[mode] * scale);
   } else if (mode === "blur") {
     gesture.size = imageSize(12); // mosaic block size
-  } else {
-    gesture.color = get("shape-color").value;
-    gesture.size = imageSize(3);
   }
   redraw();
 });
 
 canvas.addEventListener("pointermove", event => {
-  if (gesture?.pointer !== event.pointerId) return;
-  gesture.end = point(event);
-  redraw();
+  if (drag?.pointer === event.pointerId) {
+    updateDrag(point(event));
+    return;
+  }
+  if (gesture?.pointer === event.pointerId) {
+    gesture.end = point(event);
+    if (gesture.kind === "pen") {
+      const last = gesture.points.at(-1);
+      if (Math.hypot(gesture.end.x - last.x, gesture.end.y - last.y) >= imageSize(1.5)) gesture.points.push(gesture.end);
+    }
+    redraw();
+    return;
+  }
+  if (mode === "select" && image && !drag) hoverCursor(point(event));
 });
 
 canvas.addEventListener("pointerup", event => {
+  if (drag?.pointer === event.pointerId) {
+    updateDrag(point(event));
+    if (drag.changed) commit();
+    drag = null;
+    redraw();
+    return;
+  }
   if (gesture?.pointer !== event.pointerId) return;
   gesture.end = point(event);
-  const minimum = gesture.kind === "blur" ? 4 : 2;
   const dx = Math.abs(gesture.end.x - gesture.start.x);
   const dy = Math.abs(gesture.end.y - gesture.start.y);
-  if (gesture.kind === "blur" ? dx >= minimum && dy >= minimum : Math.hypot(dx, dy) >= minimum) {
-    addAnnotation(gesture);
+  const area = gesture.kind === "blur" || gesture.kind === "highlight";
+  if (gesture.kind === "pen") {
+    const last = gesture.points.at(-1);
+    if (last.x !== gesture.end.x || last.y !== gesture.end.y) gesture.points.push(gesture.end);
+  }
+  if (area ? dx >= 4 && dy >= 4 : Math.hypot(dx, dy) >= 2 || (gesture.kind === "pen" && gesture.points.length > 1)) {
+    const { pointer, ...item } = gesture;
+    addAnnotation(item);
   }
   gesture = null;
   redraw();
 });
 
 canvas.addEventListener("lostpointercapture", event => {
+  if (drag?.pointer === event.pointerId) {
+    annotations[drag.index] = drag.origin;
+    drag = null;
+    redraw();
+    return;
+  }
   if (gesture?.pointer !== event.pointerId) return;
   gesture = null;
   redraw();
 });
 
-get("arrow").addEventListener("click", () => selectMode("arrow"));
-get("text").addEventListener("click", () => selectMode("text"));
-["rect", "circle", "oval", "blur"].forEach(id => get(id).addEventListener("click", () => selectMode(id)));
+MODES.forEach(id => get(id).addEventListener("click", () => selectMode(id)));
 textValue.addEventListener("blur", () => finishText());
 textValue.addEventListener("keydown", event => {
   if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
@@ -256,21 +599,49 @@ textValue.addEventListener("keydown", event => {
   finishText(event.key === "Enter");
   get("text").focus();
 });
-function undo() {
-  if (!annotations.length) return;
-  annotations.pop();
-  get("undo").disabled = !annotations.length;
+
+// Color and size also restyle the selected annotation; the change is one history step.
+get("color").addEventListener("input", () => {
+  const item = annotations[selected];
+  if (!item || !hasColor(item.kind)) return;
+  item.color = get("color").value;
   redraw();
-}
+});
+get("color").addEventListener("change", () => {
+  const item = annotations[selected];
+  if (item && hasColor(item.kind)) commit();
+});
+get("size").addEventListener("change", () => {
+  const item = annotations[selected];
+  if (!item?.scale) return;
+  const scale = currentScale();
+  item.size = item.size / item.scale * scale;
+  item.scale = scale;
+  commit();
+  redraw();
+});
 
 get("undo").addEventListener("click", undo);
+get("redo").addEventListener("click", redo);
+get("delete").addEventListener("click", removeSelected);
 window.addEventListener("keydown", event => {
-  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== "z") return;
   // Let the text field keep its native undo while typing.
-  if (textDraft || event.isComposing || gesture) return;
-  event.preventDefault();
-  undo();
+  if (textDraft || event.isComposing || gesture || drag || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (event.ctrlKey || event.metaKey) {
+    if (key === "z" && !event.shiftKey) {
+      event.preventDefault();
+      undo();
+    } else if ((key === "z" && event.shiftKey) || (key === "y" && !event.shiftKey)) {
+      event.preventDefault();
+      redo();
+    }
+  } else if ((key === "delete" || key === "backspace") && selected >= 0) {
+    event.preventDefault();
+    removeSelected();
+  }
 });
+
 function report(message) {
   clearTimeout(feedbackTimer);
   feedback.textContent = message;
@@ -281,10 +652,13 @@ function report(message) {
 function renderPng() {
   finishText();
   gesture = null;
-  redraw();
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error()), "image/png");
+  redraw(false);
+  // toBlob copies the bitmap when called, so the selection can be drawn again right after.
+  const blob = new Promise((resolve, reject) => {
+    canvas.toBlob(result => result ? resolve(result) : reject(new Error()), "image/png");
   });
+  redraw();
+  return blob;
 }
 
 get("copy-image").addEventListener("click", async () => {
@@ -321,6 +695,7 @@ async function initialize(dataUrl, language) {
     node.title = label;
     node.setAttribute("aria-label", label);
   });
+  [...get("size").options].forEach((option, index) => { option.textContent = copy["size" + index]; });
   hint.textContent = copy.loading;
   try {
     const blob = await (await fetch(dataUrl)).blob();
@@ -340,7 +715,11 @@ get("close-editor").addEventListener("click", closeEditor);
 window.addEventListener("keydown", event => {
   if (event.key !== "Escape" || event.defaultPrevented) return;
   if (textDraft) finishText(false);
-  else closeEditor();
+  else if (selected >= 0) {
+    selected = -1;
+    syncControls();
+    redraw();
+  } else closeEditor();
 });
 
 window.addEventListener("message", function receive(event) {

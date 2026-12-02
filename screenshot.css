@@ -25,5 +25,6 @@ input[type=color] { width: 27px; padding: 5px 3px; }
 #edit-tools input[type=color] { appearance: none; width: 18px; height: 18px; margin: 0 3px; padding: 0; border: 1px solid color-mix(in srgb, var(--workbench-accent) 35%, transparent); border-radius: 50%; background: none; cursor: pointer; }
 #edit-tools input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
 #edit-tools input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+#edit-tools select { height: 24px; max-width: 74px; padding: 0 2px; border: 1px solid color-mix(in srgb, var(--workbench-accent) 35%, transparent); border-radius: 4px; background: var(--workbench-surface); color: var(--workbench-accent); font: inherit; font-size: 12px; cursor: pointer; }
 canvas { display: block; width: auto; height: auto; max-width: 100cqw; max-height: calc(100cqh - 36px); cursor: crosshair; touch-action: none; }
 #text-value { position: absolute; width: min(300px, 100cqw); max-width: var(--entry-width); height: 1.35em; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 1px dashed var(--workbench-accent); background: #ffffffcc; font: 600 22px/1.35 "Segoe UI", sans-serif; text-shadow: 0 0 2px var(--workbench-muted); }

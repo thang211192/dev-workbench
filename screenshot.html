@@ -20,23 +20,35 @@
       <div id="canvas-wrap">
         <div class="toolbar" id="edit-tools" hidden>
           <div class="tool-group">
+            <button type="button" id="select" aria-pressed="false" data-label="select"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 14 7-6 2-2 6z"/></svg></button>
+          </div>
+          <div class="tool-group">
             <button type="button" id="arrow" aria-pressed="true" data-label="arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5m-9 0h9v9"/></svg></button>
-            <input type="color" id="arrow-color" value="#ef4444" data-label="arrowColor">
+            <button type="button" id="line" aria-pressed="false" data-label="line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5"/></svg></button>
+            <button type="button" id="pen" aria-pressed="false" data-label="pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
           </div>
           <div class="tool-group">
             <button type="button" id="rect" aria-pressed="false" data-label="rect"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg></button>
             <button type="button" id="circle" aria-pressed="false" data-label="circle"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></button>
             <button type="button" id="oval" aria-pressed="false" data-label="oval"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6"/></svg></button>
-            <input type="color" id="shape-color" value="#ef4444" data-label="shapeColor">
           </div>
           <div class="tool-group">
+            <button type="button" id="step" aria-pressed="false" data-label="step"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10.5 9.5 12.5 8v8"/></svg></button>
+          </div>
+          <div class="tool-group">
+            <button type="button" id="highlight" aria-pressed="false" data-label="highlight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6-8 8H7v-5zM7 18l-3 2"/></svg></button>
             <button type="button" id="blur" aria-pressed="false" data-label="blur"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16M8 4v8M16 12v8"/></svg></button>
           </div>
           <div class="tool-group">
             <button type="button" id="text" aria-pressed="false" data-label="text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h16v3M12 5v14m-4 0h8"/></svg></button>
-            <input type="color" id="text-color" value="#ef4444" data-label="textColor">
+          </div>
+          <div class="tool-group">
+            <input type="color" id="color" value="#ef4444" data-label="color">
+            <select id="size" data-label="size"><option value="0"></option><option value="1" selected></option><option value="2"></option><option value="3"></option></select>
           </div>
           <button type="button" id="undo" data-label="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-4 4 4 4m-4-4h10a5 5 0 0 1 0 10h-3"/></svg></button>
+          <button type="button" id="redo" data-label="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6 4 4-4 4m4-4H10a5 5 0 0 0 0 10h3"/></svg></button>
+          <button type="button" id="delete" data-label="delete" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
           <button type="button" id="copy-image" class="primary" data-label="copyImage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v3"/><rect x="8" y="8" width="12" height="12" rx="1"/></svg></button>
           <button type="button" id="save" data-label="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></button>
         </div>

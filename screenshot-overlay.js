@@ -10,6 +10,12 @@ export function startScreenshotCapture(editorUrl, language) {
     title: "Screenshot", area: "Capture area", visible: "Capture visible screen", full: "Capture full page",
     history: "Recent captures", close: "Close", copy: "Copy", save: "Save", markup: "Markup capture",
     hint: "Drag to select the area to capture.",
+    element: "Capture element",
+    elementHint: "Hover a block on the page and click to capture it. Up selects the parent, Down goes back, Esc leaves.",
+    elementClipped: "This block is larger than the screen, so only the visible part is captured.",
+    timer: "Capture timer", timerOff: "No timer", timer3: "Timer: 3 seconds", timer5: "Timer: 5 seconds",
+    countdown: n => `Capturing in ${n} s. Open the menu or tooltip on the page; press Esc to cancel.`,
+    timerCancelled: "Timer cancelled",
     copied: "Image copied", copyError: "Could not copy the image. You can save it instead.",
     saveError: "Could not create the image. Try again.",
     captureError: "Could not capture this page. Try again.",
@@ -20,6 +26,12 @@ export function startScreenshotCapture(editorUrl, language) {
     title: "Chụp màn hình", area: "Chụp vùng", visible: "Chụp màn hình hiển thị", full: "Chụp toàn trang",
     history: "Ảnh gần đây", close: "Đóng", copy: "Sao chép", save: "Lưu", markup: "Đánh dấu ảnh",
     hint: "Kéo chuột để chọn vùng cần chụp.",
+    element: "Chụp phần tử",
+    elementHint: "Rê chuột vào một khối trên trang rồi bấm để chụp. ↑ chọn khối cha, ↓ chọn lại khối con, Esc để thoát.",
+    elementClipped: "Khối này lớn hơn màn hình nên chỉ chụp phần đang nhìn thấy.",
+    timer: "Hẹn giờ chụp", timerOff: "Không hẹn giờ", timer3: "Hẹn giờ 3 giây", timer5: "Hẹn giờ 5 giây",
+    countdown: n => `Chụp sau ${n} giây. Hãy mở menu hoặc tooltip trên trang; nhấn Esc để hủy.`,
+    timerCancelled: "Đã hủy hẹn giờ",
     copied: "Đã sao chép ảnh", copyError: "Không sao chép được ảnh. Bạn có thể lưu ảnh thay thế.",
     saveError: "Không tạo được ảnh. Hãy thử lại.",
     captureError: "Không chụp được trang này. Hãy thử lại.",
@@ -30,6 +42,7 @@ export function startScreenshotCapture(editorUrl, language) {
 
   const icons = {
     area: '<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/>',
+    element: '<rect x="4" y="4" width="12" height="12" rx="1.5" stroke-dasharray="3 2"/><path d="m12 12 8 3-3.5 1.5L15 20z"/>',
     visible: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6M12 17v4"/>',
     full: '<rect x="7" y="3" width="10" height="18" rx="1.5"/><path d="M10 8h4M10 12h4M10 16h4"/>',
     history: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/>',
@@ -52,11 +65,15 @@ export function startScreenshotCapture(editorUrl, language) {
     .handle { position: absolute; width: 9px; height: 9px; border: 1px solid #202020; border-radius: 2px; background: #fff; transform: translate(-50%, -50%); }
     .size { position: absolute; padding: 3px 7px; border-radius: 5px; background: #202020; font-size: 12px; white-space: nowrap; }
     select { height: 34px; padding: 0 6px; border: 0; border-radius: 7px; background: #2c2c2c; color: inherit; font: inherit; cursor: pointer; }
+    .pick { position: absolute; pointer-events: none; outline: 2px solid #4da3ff; background: #4da3ff22; box-shadow: 0 0 0 100vmax #0008; }
+    .waiting { pointer-events: none; }
+    .waiting .progress { pointer-events: auto; }
+    .waiting canvas, .waiting .dim, .waiting .box, .waiting .pick, .waiting .bar:not(.progress) { display: none; }
     .working { cursor: progress; }
     .working canvas, .working .dim, .working .box, .working .bar:not(.progress) { display: none; }
     .progress { top: auto; bottom: 24px; left: 50%; transform: translateX(-50%); align-items: center; padding-left: 14px; }
     .bar { position: absolute; display: flex; gap: 2px; padding: 5px; border-radius: 10px; background: #202020; box-shadow: 0 4px 18px #0007; }
-    .top { top: 12px; left: 50%; transform: translateX(-50%); }
+    .top { top: 12px; left: 50%; transform: translateX(-50%); flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 16px); }
     .progress span { white-space: nowrap; }
     button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
     button:hover { background: #3a3a3a; }
@@ -89,6 +106,9 @@ export function startScreenshotCapture(editorUrl, language) {
   const layer = make("canvas", "", root);
   layer.setAttribute("aria-label", t.hint);
   const dim = make("div", "dim", root);
+  const pickBox = make("div", "pick", root);
+  pickBox.hidden = true;
+  const pickLabel = make("div", "size", pickBox);
   const box = make("div", "box", root);
   box.hidden = true;
   const sizeLabel = make("div", "size", box);
@@ -101,8 +121,16 @@ export function startScreenshotCapture(editorUrl, language) {
   }
   const top = make("div", "bar top", root);
   const areaButton = button(top, "area", t.area, true);
+  const elementButton = button(top, "element", t.element, false);
   const visibleButton = button(top, "visible", t.visible, false);
   const fullButton = button(top, "full", t.full, false);
+  const timerSelect = make("select", "", top);
+  timerSelect.setAttribute("aria-label", t.timer);
+  timerSelect.title = t.timer;
+  for (const [value, label] of [["0", t.timerOff], ["3", t.timer3], ["5", t.timer5]]) {
+    make("option", "", timerSelect).value = value;
+    timerSelect.lastChild.textContent = label;
+  }
   const historyButton = button(top, "history", t.history);
   const closeButton = button(top, "close", "");
   closeButton.setAttribute("aria-label", t.close);
@@ -145,6 +173,11 @@ export function startScreenshotCapture(editorUrl, language) {
   let statusTimer;
   let editor;
   let busy = false;
+  let timing = false; // a capture timer is counting down
+  let pickMode = false; // choosing a page element to capture
+  let elements = []; // visible elements measured when the page was frozen
+  let pick = null;
+  const pickStack = [];
   let capturing = false; // a full-page capture is running
   let cancelled = false;
   const preferences = globalThis.chrome?.storage?.local;
@@ -158,6 +191,12 @@ export function startScreenshotCapture(editorUrl, language) {
     qualitySelect.value = String(screenshotSave.quality);
     qualitySelect.hidden = screenshotSave.type === "image/png";
   }).catch(() => {});
+  preferences?.get("screenshotTimer").then(({ screenshotTimer }) => {
+    if ([0, 3, 5].includes(screenshotTimer)) timerSelect.value = String(screenshotTimer);
+  }).catch(() => {});
+  timerSelect.addEventListener("change", () => {
+    preferences?.set({ screenshotTimer: Number(timerSelect.value) }).catch(() => {});
+  });
   function saveFormatChanged() {
     qualitySelect.hidden = formatSelect.value === "image/png";
     preferences?.set({ screenshotSave: { type: formatSelect.value, quality: Number(qualitySelect.value) } }).catch(() => {});
@@ -224,7 +263,10 @@ export function startScreenshotCapture(editorUrl, language) {
   }
 
   function setMode(next) {
+    pickMode = next === "element";
+    if (!pickMode) hidePick();
     areaButton.setAttribute("aria-pressed", String(next === "area"));
+    elementButton.setAttribute("aria-pressed", String(next === "element"));
     visibleButton.setAttribute("aria-pressed", String(next === "visible"));
     fullButton.setAttribute("aria-pressed", String(next === "full"));
   }
@@ -242,6 +284,114 @@ export function startScreenshotCapture(editorUrl, language) {
     } finally {
       busy = false;
     }
+  }
+
+  // Waits out the capture timer while the page stays usable. Resolves false when cancelled.
+  async function countdown() {
+    const seconds = Number(timerSelect.value);
+    if (!seconds) return true;
+    timing = true;
+    cancelled = false;
+    root.classList.add("waiting");
+    progress.hidden = false;
+    try {
+      for (let left = seconds * 10; left > 0; left--) {
+        progressText.textContent = t.countdown(Math.ceil(left / 10));
+        await new Promise(resolve => setTimeout(resolve, 100));
+        if (cancelled) return false;
+      }
+      return true;
+    } finally {
+      timing = false;
+      root.classList.remove("waiting");
+      progress.hidden = true;
+    }
+  }
+
+  // Measures what can be picked now, so the choice still works if a menu closes once the mouse moves.
+  function snapshotElements() {
+    const list = [];
+    for (const el of document.querySelectorAll("body, body *")) {
+      if (list.length >= 8000) break;
+      if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      const r = el.getBoundingClientRect();
+      const x = Math.max(0, r.left);
+      const y = Math.max(0, r.top);
+      const width = Math.min(innerWidth, r.right) - x;
+      const height = Math.min(innerHeight, r.bottom) - y;
+      if (width < 4 || height < 4) continue;
+      const name = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : "")
+        + (typeof el.className === "string" && el.className.trim() ? `.${el.className.trim().split(/\s+/)[0]}` : "");
+      list.push({ el, name, x, y, width, height, clipped: width < r.width - 1 || height < r.height - 1 });
+    }
+    return list;
+  }
+
+  // The most specific block under the point: the smallest one that contains it, later in the document on ties.
+  function pickAt(x, y) {
+    let best = null;
+    for (const entry of elements) {
+      if (x < entry.x || x > entry.x + entry.width || y < entry.y || y > entry.y + entry.height) continue;
+      if (!best || entry.width * entry.height <= best.width * best.height) best = entry;
+    }
+    return best;
+  }
+
+  function parentEntry(entry) {
+    let parent = entry.el.parentElement;
+    while (parent) {
+      const found = elements.find(candidate => candidate.el === parent);
+      if (found) return found;
+      parent = parent.parentElement;
+    }
+    return null;
+  }
+
+  function showPick(entry) {
+    pick = entry;
+    Object.assign(pickBox.style, { left: `${entry.x}px`, top: `${entry.y}px`, width: `${entry.width}px`, height: `${entry.height}px` });
+    pickLabel.textContent = `${entry.name} · ${Math.round(entry.width * scaleX())}×${Math.round(entry.height * scaleY())}`;
+    pickLabel.style.top = entry.y > 30 ? "-28px" : "6px";
+    pickLabel.style.left = entry.y > 30 ? "0" : "6px";
+    pickBox.hidden = false;
+    dim.hidden = true;
+  }
+
+  function hidePick() {
+    pick = null;
+    pickBox.hidden = true;
+    if (!selection) dim.hidden = false;
+  }
+
+  async function startElement(painted = true) {
+    setMode("element");
+    clearSelection();
+    if (busy) return;
+    busy = true;
+    try {
+      await freeze(painted === true);
+      elements = snapshotElements();
+      pickStack.length = 0;
+      report(t.elementHint, true);
+    } catch {
+      report(t.captureError);
+    } finally {
+      busy = false;
+    }
+  }
+
+  // The chosen block becomes an ordinary selection, so the handles and the action bar work as usual.
+  function takeElement() {
+    const { x, y, width, height, clipped } = pick;
+    selection = { x, y, width, height };
+    hidePick();
+    setMode("area");
+    dim.hidden = true;
+    updateBox();
+    showActions();
+    layer.style.cursor = "crosshair";
+    if (clipped) report(t.elementClipped);
+    else status.hidden = true;
   }
 
   // example.com-2026-12-02-143005.png
@@ -311,6 +461,14 @@ export function startScreenshotCapture(editorUrl, language) {
   layer.addEventListener("wheel", event => event.preventDefault(), { passive: false });
   layer.addEventListener("pointerdown", event => {
     if (!frozen || busy || event.button !== 0 || !event.isPrimary) return;
+    if (pickMode) {
+      const entry = pickAt(event.clientX, event.clientY);
+      if (entry) {
+        if (entry !== pick) showPick(entry);
+        takeElement();
+      }
+      return;
+    }
     layer.setPointerCapture(event.pointerId);
     const hit = hitTest(event.clientX, event.clientY);
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, hit, origin: selection && { ...selection } };
@@ -323,6 +481,16 @@ export function startScreenshotCapture(editorUrl, language) {
     status.hidden = true;
   });
   layer.addEventListener("pointermove", event => {
+    if (pickMode && !drag) {
+      const entry = pickAt(event.clientX, event.clientY);
+      if (entry !== pick) {
+        pickStack.length = 0;
+        if (entry) showPick(entry);
+        else hidePick();
+      }
+      layer.style.cursor = entry ? "pointer" : "crosshair";
+      return;
+    }
     if (!drag) {
       layer.style.cursor = CURSORS[hitTest(event.clientX, event.clientY)] ?? "crosshair";
       return;
@@ -404,24 +572,37 @@ export function startScreenshotCapture(editorUrl, language) {
     }
   });
 
-  areaButton.addEventListener("click", () => startArea());
+  // Runs `action` once the timer (if any) has finished; a cancelled timer leaves everything as it was.
+  async function afterTimer(action) {
+    if (busy || timing) return;
+    if (!(await countdown())) {
+      if (!cancelled || !globalThis.devWorkbenchScreenshot) return;
+      report(t.timerCancelled);
+      return;
+    }
+    return action();
+  }
 
-  visibleButton.addEventListener("click", async () => {
+  areaButton.addEventListener("click", () => afterTimer(() => startArea()));
+  elementButton.addEventListener("click", () => afterTimer(() => startElement()));
+
+  visibleButton.addEventListener("click", () => afterTimer(async () => {
     if (busy) return;
     busy = true;
     setMode("visible");
     try {
-      // The page is frozen behind the overlay, so reuse that capture instead of a slow second one.
-      if (!frozen) await freeze();
+      // The page is frozen behind the overlay, so reuse that capture instead of a slow second one,
+      // unless a timer was used: then the page has changed on purpose and needs a fresh capture.
+      if (!frozen || Number(timerSelect.value)) await freeze();
       openEditor(frozen.src);
     } catch {
       report(t.captureError);
     } finally {
       busy = false;
     }
-  });
+  }));
 
-  fullButton.addEventListener("click", async () => {
+  fullButton.addEventListener("click", () => afterTimer(async () => {
     if (busy) return;
     busy = true;
     setMode("full");
@@ -440,7 +621,7 @@ export function startScreenshotCapture(editorUrl, language) {
     } finally {
       busy = false;
     }
-  });
+  }));
 
   // The page's own scroller when the window does not scroll but one big inner container does.
   function findScroller() {
@@ -620,9 +801,24 @@ export function startScreenshotCapture(editorUrl, language) {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      // While a full-page capture runs, Esc only cancels it.
-      if (capturing) cancelled = true;
-      else close();
+      // While a capture is running or timed, Esc only cancels it; choosing an element is left the same way.
+      if (capturing || timing) cancelled = true;
+      else if (pickMode) {
+        setMode("area");
+        report(t.hint);
+      } else close();
+    } else if (pickMode && pick && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === "ArrowUp") {
+        const parent = parentEntry(pick);
+        if (parent) {
+          pickStack.push(pick);
+          showPick(parent);
+        }
+      } else if (pickStack.length) {
+        showPick(pickStack.pop());
+      }
     } else if (event.key === "Enter" && selection && !actions.hidden && !busy && !shadow.activeElement?.matches(":focus-visible")) {
       event.preventDefault();
       event.stopPropagation();

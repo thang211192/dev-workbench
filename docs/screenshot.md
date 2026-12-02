@@ -13,11 +13,14 @@ Lệnh `capture-area` trong [manifest.json](../manifest.json) (mặc định **A
 
 ## Thanh công cụ chụp trên trang
 
-Bấm thẻ **Chụp màn hình** sẽ hiện thanh nổi ở đầu trang với ba chế độ và nút đóng (Esc cũng đóng):
+Bấm thẻ **Chụp màn hình** sẽ hiện thanh nổi ở đầu trang với bốn chế độ, ô **hẹn giờ**, nút **Ảnh gần đây** và nút đóng (Esc cũng đóng; thanh tự xuống dòng khi cửa sổ hẹp):
 
 - **Chụp vùng** (mặc định): chụp tab, đóng băng ảnh làm nền tối, kéo chuột để chọn vùng. Chụp lại khi bấm lại chế độ này; vùng dưới 4 px bị bỏ. Vùng chọn có tám tay cầm (bốn góc, bốn cạnh; cạnh kéo được dọc cả đoạn viền): kéo tay cầm để chỉnh vùng (kéo vượt cạnh đối diện thì vùng lật lại), kéo bên trong để di chuyển (bị giữ trong khung nhìn), bấm ra ngoài để chọn vùng mới. Nhãn kích thước theo pixel của ảnh xuất ra (ví dụ `600×330`, đã nhân tỉ lệ hiển thị) hiện phía trên vùng, hoặc bên trong góc trên trái khi sát mép trên. Con trỏ đổi theo tay cầm. Thanh thao tác ẩn khi đang kéo rồi hiện lại dưới vùng chọn (hoặc bên trong nếu sát đáy): **Sao chép** (PNG vào clipboard rồi đóng), **Lưu** (tải ảnh rồi đóng), hai ô chọn **định dạng** (PNG, JPEG, WebP) và **chất lượng** (100%, 92%, 80%, 60%; chỉ hiện với JPEG/WebP, lưu chung với trình chỉnh sửa trong `chrome.storage.local` khóa `screenshotSave`), **Đánh dấu ảnh** (mở trình chỉnh sửa với vùng đã cắt). **Enter** sao chép vùng đang chọn (không áp dụng khi một nút đang có focus bàn phím). Cuộn chuột bị chặn khi đang chọn để ảnh đóng băng khớp với trang.
+- **Chụp phần tử**: chụp lại tab rồi đo vị trí mọi phần tử đang nhìn thấy trong trang (tối đa 8.000, bỏ phần tử ẩn hoặc nhỏ hơn 4 px, dùng `checkVisibility()`). Rê chuột vào trang thì khối nhỏ nhất chứa con trỏ được tô sáng (nền ngoài khối bị làm tối) kèm nhãn `thẻ#id.class · rộng×cao` theo pixel ảnh xuất ra; **↑** chọn khối cha, **↓** chọn lại khối con, **Esc** thoát chế độ này (Esc lần hai mới đóng). Bấm vào khối để biến nó thành vùng chọn như ở Chụp vùng: vẫn có tay cầm chỉnh, thanh thao tác và Enter. Khối lớn hơn màn hình chỉ chụp phần nhìn thấy và có thông báo. Vì dùng số đo lấy lúc chụp (không dò DOM lúc rê chuột), chọn vẫn đúng khi menu đóng lại sau khi chuột rời khỏi nó; ảnh nằm trong iframe chỉ chọn được cả iframe.
 - **Chụp màn hình hiển thị**: mở trình chỉnh sửa với toàn bộ phần đang nhìn thấy.
 - **Chụp toàn trang**: xem phần dưới.
+
+**Hẹn giờ** (Không / 3 giây / 5 giây, nhớ trong `chrome.storage.local` khóa `screenshotTimer`, áp dụng khi bấm Chụp vùng, Chụp phần tử, Chụp màn hình hiển thị hoặc Chụp toàn trang): sau khi bấm, lớp phủ ẩn hết và chỉ còn một thanh đếm ngược nhỏ ở đáy kèm nút **Hủy**; trang vẫn dùng bình thường để mở menu thả xuống, tooltip hay hover. Hết giờ, thanh đếm và lớp phủ được ẩn rồi mới chụp ảnh mới (nên không có trong ảnh), sau đó vào chế độ đã chọn. Với Chụp màn hình hiển thị, hẹn giờ luôn chụp lại thay vì dùng ảnh đóng băng cũ. Esc hoặc nút Hủy chỉ hủy hẹn giờ ("Đã hủy hẹn giờ"), không đóng lớp phủ. Tooltip mặc định của trình duyệt (thuộc tính `title`) do trình duyệt vẽ nên không có trong ảnh chụp tab.
 
 Tỉ lệ cắt lấy từ chiều rộng ảnh chụp chia cho `innerWidth`, nên đúng cả khi trình duyệt phóng to/thu nhỏ hoặc màn hình có tỉ lệ hiển thị khác 100%. Lớp phủ được tạo ở trạng thái ẩn nên lần chụp đầu không phải chờ vẽ lại, và **Chụp màn hình hiển thị** dùng lại ảnh đã đóng băng thay vì chụp lần hai (Chrome giới hạn khoảng hai lần chụp mỗi giây). Ảnh được giải mã bằng `createImageBitmap` thay vì `fetch()` hay `<img>` để CSP của trang không chặn. Thông báo trạng thái và nhãn có đủ tiếng Việt và tiếng Anh.
 
@@ -74,6 +77,8 @@ Xem trước dùng CSS (nền, lề, bóng, bo góc, thanh địa chỉ bọc qu
 
 ## Kiểm tra khi nâng cấp
 
+- Chụp phần tử: rê qua khối lồng nhau, ↑/↓, khối lớn hơn màn hình, trang có iframe, và menu hover đóng lại sau khi rê chuột; Esc hai bước; chỉnh tiếp vùng chọn bằng tay cầm.
+- Hẹn giờ: 3 và 5 giây với menu thả xuống/tooltip, đếm ngược không có trong ảnh, hủy bằng nút và Esc (cả khi chụp toàn trang), và giá trị được nhớ.
 - Chụp vùng nâng cao: kéo từng tay cầm góc và cạnh (kể cả kéo vượt cạnh đối diện), di chuyển vùng sát biên khung nhìn, đọc nhãn kích thước ở zoom khác 100% (khớp kích thước PNG), Enter sao chép, chọn JPEG/WebP rồi Lưu, và phím tắt mở chụp vùng trên trang http và trang không hỗ trợ.
 - Cắt ảnh: cắt rồi hoàn tác/làm lại, cắt khi đã có chú thích và làm mờ, cắt nhiều lần, Enter và Esc, và PNG xuất ra khớp vùng cắt.
 - Kính lúp: phóng đúng 2× (cạnh ảnh đổi vị trí), viền, chọn, đổi cỡ, xóa.

@@ -249,8 +249,11 @@ openColorPicker.addEventListener("click", async () => {
   }
 });
 
+// The service worker (keyboard shortcut) cannot read localStorage, so mirror the language into extension storage.
+chrome.storage.local.set({ language: language.value });
 language.addEventListener("change", () => {
   localStorage.setItem("language", language.value);
+  chrome.storage.local.set({ language: language.value });
   render();
 });
 render();

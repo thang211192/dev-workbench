@@ -11,17 +11,21 @@ export function startScreenshotCapture(editorUrl, language) {
     close: "Close", copy: "Copy", save: "Save", markup: "Markup capture",
     hint: "Drag to select the area to capture.",
     copied: "Image copied", copyError: "Could not copy the image. You can save it instead.",
-    saveError: "Could not create the PNG. Try again.",
+    saveError: "Could not create the image. Try again.",
     captureError: "Could not capture this page. Try again.",
-    busy: "Capturing the full page… keep this tab open"
+    capturing: (n, count) => `Capturing the full page: part ${n}/${count}. Keep this tab open.`,
+    cancel: "Cancel", cancelled: "Full-page capture cancelled",
+    format: "File format", quality: "Image quality"
   } : {
     title: "Chụp màn hình", area: "Chụp vùng", visible: "Chụp màn hình hiển thị", full: "Chụp toàn trang",
     close: "Đóng", copy: "Sao chép", save: "Lưu", markup: "Đánh dấu ảnh",
     hint: "Kéo chuột để chọn vùng cần chụp.",
     copied: "Đã sao chép ảnh", copyError: "Không sao chép được ảnh. Bạn có thể lưu ảnh thay thế.",
-    saveError: "Không tạo được ảnh PNG. Hãy thử lại.",
+    saveError: "Không tạo được ảnh. Hãy thử lại.",
     captureError: "Không chụp được trang này. Hãy thử lại.",
-    busy: "Đang chụp toàn trang… hãy giữ nguyên tab này"
+    capturing: (n, count) => `Đang chụp toàn trang: phần ${n}/${count}. Hãy giữ nguyên tab này.`,
+    cancel: "Hủy", cancelled: "Đã hủy chụp toàn trang",
+    format: "Định dạng tệp", quality: "Chất lượng ảnh"
   };
 
   const icons = {
@@ -44,8 +48,15 @@ export function startScreenshotCapture(editorUrl, language) {
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
     .dim { position: absolute; inset: 0; background: #0008; pointer-events: none; }
     .box { position: absolute; pointer-events: none; outline: 1px dashed #fff; box-shadow: 0 0 0 100vmax #0008; }
+    .handle { position: absolute; width: 9px; height: 9px; border: 1px solid #202020; border-radius: 2px; background: #fff; transform: translate(-50%, -50%); }
+    .size { position: absolute; padding: 3px 7px; border-radius: 5px; background: #202020; font-size: 12px; white-space: nowrap; }
+    select { height: 34px; padding: 0 6px; border: 0; border-radius: 7px; background: #2c2c2c; color: inherit; font: inherit; cursor: pointer; }
+    .working { cursor: progress; }
+    .working canvas, .working .dim, .working .box, .working .bar:not(.progress) { display: none; }
+    .progress { top: auto; bottom: 24px; left: 50%; transform: translateX(-50%); align-items: center; padding-left: 14px; }
     .bar { position: absolute; display: flex; gap: 2px; padding: 5px; border-radius: 10px; background: #202020; box-shadow: 0 4px 18px #0007; }
     .top { top: 12px; left: 50%; transform: translateX(-50%); }
+    .progress span { white-space: nowrap; }
     button { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
     button:hover { background: #3a3a3a; }
     button:focus-visible, button[aria-pressed=true] { outline: 2px solid #fff; outline-offset: -2px; }
@@ -79,6 +90,14 @@ export function startScreenshotCapture(editorUrl, language) {
   const dim = make("div", "dim", root);
   const box = make("div", "box", root);
   box.hidden = true;
+  const sizeLabel = make("div", "size", box);
+  const HANDLES = { nw: [0, 0], ne: [1, 0], se: [1, 1], sw: [0, 1], n: [.5, 0], e: [1, .5], s: [.5, 1], w: [0, .5] };
+  for (const [name, [fx, fy]] of Object.entries(HANDLES)) {
+    const handle = make("div", "handle", box);
+    handle.dataset.handle = name;
+    handle.style.left = `${fx * 100}%`;
+    handle.style.top = `${fy * 100}%`;
+  }
   const top = make("div", "bar top", root);
   const areaButton = button(top, "area", t.area, true);
   const visibleButton = button(top, "visible", t.visible, false);
@@ -91,7 +110,27 @@ export function startScreenshotCapture(editorUrl, language) {
   actions.hidden = true;
   const copyButton = button(actions, "copy", t.copy);
   const saveButton = button(actions, "save", t.save);
+  const formatSelect = make("select", "", actions);
+  formatSelect.setAttribute("aria-label", t.format);
+  formatSelect.title = t.format;
+  for (const [value, label] of [["image/png", "PNG"], ["image/jpeg", "JPEG"], ["image/webp", "WebP"]]) {
+    make("option", "", formatSelect).value = value;
+    formatSelect.lastChild.textContent = label;
+  }
+  const qualitySelect = make("select", "", actions);
+  qualitySelect.setAttribute("aria-label", t.quality);
+  qualitySelect.title = t.quality;
+  for (const value of [1, .92, .8, .6]) {
+    make("option", "", qualitySelect).value = String(value);
+    qualitySelect.lastChild.textContent = `${Math.round(value * 100)}%`;
+  }
+  qualitySelect.value = "0.92";
+  qualitySelect.hidden = true;
   const markupButton = button(actions, "markup", t.markup);
+  const progress = make("div", "bar progress", root);
+  progress.hidden = true;
+  const progressText = make("span", "", progress);
+  const cancelButton = button(progress, "close", t.cancel);
   const status = make("p", "status", root);
   status.setAttribute("role", "status");
   status.hidden = true;
@@ -104,6 +143,26 @@ export function startScreenshotCapture(editorUrl, language) {
   let statusTimer;
   let editor;
   let busy = false;
+  let capturing = false; // a full-page capture is running
+  let cancelled = false;
+  const preferences = globalThis.chrome?.storage?.local;
+  const QUALITIES = [1, .92, .8, .6];
+  const EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+
+  // The save format is shared with the editor.
+  preferences?.get("screenshotSave").then(({ screenshotSave }) => {
+    if (!EXTENSIONS[screenshotSave?.type] || !QUALITIES.includes(screenshotSave.quality)) return;
+    formatSelect.value = screenshotSave.type;
+    qualitySelect.value = String(screenshotSave.quality);
+    qualitySelect.hidden = screenshotSave.type === "image/png";
+  }).catch(() => {});
+  function saveFormatChanged() {
+    qualitySelect.hidden = formatSelect.value === "image/png";
+    preferences?.set({ screenshotSave: { type: formatSelect.value, quality: Number(qualitySelect.value) } }).catch(() => {});
+    if (selection) showActions(); // the bar changes width
+  }
+  formatSelect.addEventListener("change", saveFormatChanged);
+  qualitySelect.addEventListener("change", saveFormatChanged);
 
   // Two animation frames are enough for the browser to stop painting the hidden overlay.
   const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -183,9 +242,13 @@ export function startScreenshotCapture(editorUrl, language) {
     }
   }
 
-  function selectionBlob() {
-    const sx = frozen.bitmap.width / innerWidth;
-    const sy = frozen.bitmap.height / innerHeight;
+  // Output pixels per CSS pixel (covers browser zoom and display scaling).
+  const scaleX = () => frozen.bitmap.width / innerWidth;
+  const scaleY = () => frozen.bitmap.height / innerHeight;
+
+  function selectionBlob(type = "image/png", quality) {
+    const sx = scaleX();
+    const sy = scaleY();
     const out = document.createElement("canvas");
     out.width = Math.max(1, Math.round(selection.width * sx));
     out.height = Math.max(1, Math.round(selection.height * sy));
@@ -193,8 +256,37 @@ export function startScreenshotCapture(editorUrl, language) {
       frozen.bitmap, selection.x * sx, selection.y * sy, selection.width * sx, selection.height * sy,
       0, 0, out.width, out.height
     );
-    return new Promise((resolve, reject) => out.toBlob(blob => blob ? resolve(blob) : reject(new Error()), "image/png"));
+    return new Promise((resolve, reject) => out.toBlob(blob => blob ? resolve(blob) : reject(new Error()), type, quality));
   }
+
+  // Positions the selection box, its size label (in output pixels) and its handles.
+  function updateBox() {
+    Object.assign(box.style, {
+      left: `${selection.x}px`, top: `${selection.y}px`, width: `${selection.width}px`, height: `${selection.height}px`
+    });
+    sizeLabel.textContent = `${Math.round(selection.width * scaleX())}×${Math.round(selection.height * scaleY())}`;
+    // Above the box when there is room, otherwise inside its top-left corner.
+    const above = selection.y > 30;
+    sizeLabel.style.top = above ? "-28px" : "6px";
+    sizeLabel.style.left = above ? "0" : "6px";
+    box.hidden = false;
+  }
+
+  // What is under the pointer: a resize handle (corner, edge), the inside to move, or nothing.
+  function hitTest(x, y) {
+    if (!selection) return null;
+    const { x: left, y: top, width, height } = selection;
+    for (const [name, [fx, fy]] of Object.entries(HANDLES)) {
+      if (Math.abs(x - (left + width * fx)) <= 9 && Math.abs(y - (top + height * fy)) <= 9) return name;
+    }
+    const band = 6;
+    if (x < left - band || x > left + width + band || y < top - band || y > top + height + band) return null;
+    const distances = { w: Math.abs(x - left), e: Math.abs(x - left - width), n: Math.abs(y - top), s: Math.abs(y - top - height) };
+    const [edge, distance] = Object.entries(distances).sort((a, b) => a[1] - b[1])[0];
+    return distance <= band ? edge : "move";
+  }
+
+  const CURSORS = { nw: "nwse-resize", se: "nwse-resize", ne: "nesw-resize", sw: "nesw-resize", n: "ns-resize", s: "ns-resize", e: "ew-resize", w: "ew-resize", move: "move" };
 
   function showActions() {
     actions.hidden = false;
@@ -209,20 +301,45 @@ export function startScreenshotCapture(editorUrl, language) {
   layer.addEventListener("pointerdown", event => {
     if (!frozen || busy || event.button !== 0 || !event.isPrimary) return;
     layer.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    clearSelection();
-    dim.hidden = true;
+    const hit = hitTest(event.clientX, event.clientY);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, hit, origin: selection && { ...selection } };
+    if (hit) {
+      actions.hidden = true; // follows the selection again once the drag ends
+    } else {
+      clearSelection();
+      dim.hidden = true; // the box's own shadow dims everything outside it
+    }
     status.hidden = true;
   });
   layer.addEventListener("pointermove", event => {
-    if (drag?.id !== event.pointerId) return;
+    if (!drag) {
+      layer.style.cursor = CURSORS[hitTest(event.clientX, event.clientY)] ?? "crosshair";
+      return;
+    }
+    if (drag.id !== event.pointerId) return;
     const x = Math.max(0, Math.min(innerWidth, event.clientX));
     const y = Math.max(0, Math.min(innerHeight, event.clientY));
-    selection = { x: Math.min(drag.x, x), y: Math.min(drag.y, y), width: Math.abs(drag.x - x), height: Math.abs(drag.y - y) };
-    Object.assign(box.style, {
-      left: `${selection.x}px`, top: `${selection.y}px`, width: `${selection.width}px`, height: `${selection.height}px`
-    });
-    box.hidden = false;
+    if (!drag.hit) {
+      selection = { x: Math.min(drag.x, x), y: Math.min(drag.y, y), width: Math.abs(drag.x - x), height: Math.abs(drag.y - y) };
+    } else if (drag.hit === "move") {
+      const { origin } = drag;
+      selection = {
+        ...origin,
+        x: Math.max(0, Math.min(innerWidth - origin.width, origin.x + x - drag.x)),
+        y: Math.max(0, Math.min(innerHeight - origin.height, origin.y + y - drag.y))
+      };
+    } else {
+      // Only the edges named by the handle follow the pointer; the opposite ones stay put.
+      let { x: left, y: top } = drag.origin;
+      let right = left + drag.origin.width;
+      let bottom = top + drag.origin.height;
+      if (drag.hit.includes("w")) left = x;
+      if (drag.hit.includes("e")) right = x;
+      if (drag.hit.includes("n")) top = y;
+      if (drag.hit.includes("s")) bottom = y;
+      selection = { x: Math.min(left, right), y: Math.min(top, bottom), width: Math.abs(right - left), height: Math.abs(bottom - top) };
+    }
+    updateBox();
   });
   layer.addEventListener("pointerup", event => {
     if (drag?.id !== event.pointerId) return;
@@ -232,13 +349,19 @@ export function startScreenshotCapture(editorUrl, language) {
   });
   layer.addEventListener("lostpointercapture", () => {
     if (!drag) return;
+    const { hit, origin } = drag;
     drag = null;
-    clearSelection();
+    if (hit && origin) {
+      selection = origin;
+      updateBox();
+      showActions();
+    } else clearSelection();
   });
 
   copyButton.addEventListener("click", async () => {
     try {
       if (typeof ClipboardItem !== "function" || !navigator.clipboard?.write) throw new Error();
+      // The clipboard only reliably accepts PNG, whatever format is chosen for saving.
       await navigator.clipboard.write([new ClipboardItem({ "image/png": selectionBlob() })]);
       report(t.copied);
       setTimeout(close, 700);
@@ -249,10 +372,11 @@ export function startScreenshotCapture(editorUrl, language) {
 
   saveButton.addEventListener("click", async () => {
     try {
-      const url = URL.createObjectURL(await selectionBlob());
+      const blob = await selectionBlob(formatSelect.value, formatSelect.value === "image/png" ? undefined : Number(qualitySelect.value));
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "dev-workbench-screenshot.png";
+      link.download = `dev-workbench-screenshot.${EXTENSIONS[blob.type] ?? "png"}`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       close();
@@ -292,46 +416,105 @@ export function startScreenshotCapture(editorUrl, language) {
     setMode("full");
     clearSelection();
     try {
-      openEditor(await captureFullPage());
+      const result = await captureFullPage();
+      if (result) {
+        openEditor(result.image, result.truncated ? "truncated" : undefined);
+      } else {
+        setMode("area");
+        report(t.cancelled);
+      }
     } catch {
+      setMode("area");
       report(t.captureError);
     } finally {
       busy = false;
     }
   });
 
-  async function captureFullPage() {
+  // The page's own scroller when the window does not scroll but one big inner container does.
+  function findScroller() {
     const page = document.documentElement;
-    const original = { x: scrollX, y: scrollY, behavior: page.style.scrollBehavior };
-    const scrollbars = document.createElement("style");
-    scrollbars.textContent = "html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}";
-    const hidden = [];
+    if (Math.max(page.scrollHeight, document.body?.scrollHeight ?? 0) > innerHeight + 4) return null;
+    let best = null;
+    let area = 0;
+    for (const el of document.querySelectorAll("body *")) {
+      if (el.scrollHeight <= el.clientHeight + 4 || !/auto|scroll|overlay/.test(getComputedStyle(el).overflowY)) continue;
+      const size = el.clientWidth * el.clientHeight;
+      if (size > area) {
+        best = el;
+        area = size;
+      }
+    }
+    return area >= innerWidth * innerHeight * .4 ? best : null;
+  }
+
+  // One frame of the page without the overlay; the overlay is hidden only while it is captured.
+  async function shoot() {
     host.style.visibility = "hidden";
-    page.style.scrollBehavior = "auto";
-    document.head.append(scrollbars);
     try {
-      const height = Math.max(page.scrollHeight, document.body?.scrollHeight ?? 0);
-      const viewport = innerHeight;
-      const width = innerWidth;
+      await frames();
+      return await decode(await capture());
+    } finally {
+      host.style.visibility = "";
+    }
+  }
+
+  // Resolves to { image, truncated }, or null when cancelled.
+  async function captureFullPage() {
+    capturing = true;
+    cancelled = false;
+    root.classList.add("working");
+    progress.hidden = false;
+    progressText.textContent = t.capturing(1, "…");
+    const page = document.documentElement;
+    const scroller = findScroller();
+    const scrolled = scroller ?? page;
+    const original = { x: scrollX, y: scroller ? scroller.scrollTop : scrollY, behavior: scrolled.style.scrollBehavior };
+    const scrollbars = document.createElement("style");
+    scrollbars.textContent = "html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}"
+      + "[data-dev-workbench-scroll]{scrollbar-width:none!important}[data-dev-workbench-scroll]::-webkit-scrollbar{display:none!important}";
+    const hidden = [];
+    scrolled.style.scrollBehavior = "auto";
+    document.head.append(scrollbars);
+    scroller?.setAttribute("data-dev-workbench-scroll", "");
+    try {
+      const read = () => scroller ? scroller.scrollTop : scrollY;
+      const write = y => scroller ? (scroller.scrollTop = y) : scrollTo(original.x, y);
+      const fullHeight = scroller ? scroller.scrollHeight : Math.max(page.scrollHeight, document.body?.scrollHeight ?? 0);
+      // Visible part of the scrolled area, in CSS pixels of the viewport.
+      const rect = scroller?.getBoundingClientRect();
+      const area = scroller
+        ? { x: rect.left + scroller.clientLeft, y: rect.top + scroller.clientTop, width: scroller.clientWidth, height: scroller.clientHeight }
+        : { x: 0, y: 0, width: innerWidth, height: innerHeight };
+      area.x = Math.max(0, area.x);
+      area.y = Math.max(0, area.y);
+      area.width = Math.min(area.width, innerWidth - area.x);
+      area.height = Math.min(area.height, innerHeight - area.y);
+      const viewport = area.height;
       let canvas;
       let ctx;
       let ratio;
-      let total;
+      let total = fullHeight;
+      let part = 0;
       for (let y = 0, first = true; ; first = false) {
-        scrollTo(original.x, y);
-        const actual = await new Promise(resolve => requestAnimationFrame(() => setTimeout(() => resolve(scrollY), 150)));
+        if (cancelled) return null;
+        write(y);
+        const actual = await new Promise(resolve => requestAnimationFrame(() => setTimeout(() => resolve(read()), 150)));
+        if (cancelled) return null;
         const started = Date.now();
-        const frame = await decode(await capture());
+        progressText.textContent = t.capturing(++part, Math.max(part, Math.ceil(total / viewport)));
+        const frame = await shoot();
         if (!canvas) {
           // The real capture scale is the frame width over the CSS width (covers zoom and display scaling).
-          ratio = frame.width / width;
-          total = Math.min(height, Math.floor(MAX_CAPTURE_PIXELS / ratio));
+          ratio = frame.width / innerWidth;
+          total = Math.min(fullHeight, Math.floor(MAX_CAPTURE_PIXELS / ratio));
           canvas = document.createElement("canvas");
-          canvas.width = frame.width;
+          canvas.width = Math.round(area.width * ratio);
           canvas.height = Math.round(total * ratio);
           ctx = canvas.getContext("2d");
         }
-        ctx.drawImage(frame, 0, Math.round(actual * ratio));
+        const sh = Math.round(viewport * ratio);
+        ctx.drawImage(frame, Math.round(area.x * ratio), Math.round(area.y * ratio), canvas.width, sh, 0, Math.round(actual * ratio), canvas.width, sh);
         frame.close();
         if (first) {
           // Keep fixed and sticky elements only in the first frame so they are not repeated.
@@ -347,19 +530,28 @@ export function startScreenshotCapture(editorUrl, language) {
         y = actual + viewport;
         await new Promise(resolve => setTimeout(resolve, Math.max(0, CAPTURE_INTERVAL - (Date.now() - started))));
       }
-      return await new Promise((resolve, reject) => {
+      const image = await new Promise((resolve, reject) => {
         canvas.toBlob(blob => blob ? resolve(blobToDataUrl(blob)) : reject(new Error()), "image/png");
       });
+      return { image, truncated: total < fullHeight };
     } finally {
       hidden.forEach(([el, value]) => { el.style.visibility = value; });
+      scroller?.removeAttribute("data-dev-workbench-scroll");
       scrollbars.remove();
-      page.style.scrollBehavior = original.behavior;
-      scrollTo(original.x, original.y);
+      scrolled.style.scrollBehavior = original.behavior;
+      if (scroller) scroller.scrollTop = original.y;
+      else scrollTo(original.x, original.y);
       host.style.visibility = "";
+      root.classList.remove("working");
+      progress.hidden = true;
+      capturing = false;
     }
   }
 
-  function openEditor(image) {
+  cancelButton.addEventListener("click", () => { cancelled = true; });
+  root.addEventListener("wheel", event => { if (capturing) event.preventDefault(); }, { passive: false });
+
+  function openEditor(image, notice) {
     if (editor) return;
     const editorHost = document.createElement("div");
     const editorShadow = editorHost.attachShadow({ mode: "closed" });
@@ -384,7 +576,7 @@ export function startScreenshotCapture(editorUrl, language) {
     function receive(event) {
       if (event.source !== frame.contentWindow || event.origin !== editorOrigin) return;
       if (event.data?.type === "dev-workbench-screenshot-ready" && image) {
-        frame.contentWindow.postMessage({ type: "dev-workbench-screenshot-image", image, language }, editorOrigin);
+        frame.contentWindow.postMessage({ type: "dev-workbench-screenshot-image", image, language, notice }, editorOrigin);
         image = null;
         clearTimeout(timeout);
       }
@@ -406,14 +598,23 @@ export function startScreenshotCapture(editorUrl, language) {
 
   closeButton.addEventListener("click", () => close());
   function onKey(event) {
-    if (event.key !== "Escape" || editor) return;
-    event.preventDefault();
-    event.stopPropagation();
-    close();
+    if (editor) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      // While a full-page capture runs, Esc only cancels it.
+      if (capturing) cancelled = true;
+      else close();
+    } else if (event.key === "Enter" && selection && !actions.hidden && !busy && !shadow.activeElement?.matches(":focus-visible")) {
+      event.preventDefault();
+      event.stopPropagation();
+      copyButton.click();
+    }
   }
   window.addEventListener("keydown", onKey, true);
 
   function close() {
+    cancelled = true;
     clearTimeout(statusTimer);
     window.removeEventListener("keydown", onKey, true);
     editor?.close();

@@ -4,5 +4,8 @@
   },
   "description": {
     "message": "Inspect web pages and API responses with tab-scoped CORS, JSON formatting, color picking, screenshots and link extraction."
+  },
+  "commandCaptureArea": {
+    "message": "Capture an area of the current page"
   }
 }

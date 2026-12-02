@@ -4,5 +4,8 @@
   },
   "description": {
     "message": "Kiểm tra trang web và API với CORS theo tab, xem JSON, lấy màu, chụp ảnh và trích xuất liên kết."
+  },
+  "commandCaptureArea": {
+    "message": "Chụp vùng màn hình trên trang hiện tại"
   }
 }

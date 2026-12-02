@@ -56,7 +56,16 @@
     }
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "commands": {
+    "capture-area": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "__MSG_commandCaptureArea__"
+    }
   },
   "default_locale": "vi",
   "icons": {

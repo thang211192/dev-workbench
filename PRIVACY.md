@@ -21,7 +21,7 @@ The SEO report is generated locally. Opening an external SEO tool sends the page
 
 Dev Workbench runs locally. It has no developer-operated data collection endpoint, telemetry, advertising, or user account. The extension does not automatically send or sell page content, screenshots, URLs, or copied data. Clipboard items and PNG files are handed to the browser or operating system when requested. If you paste or send them into another app, that app handles the content under its own privacy terms.
 
-The language and JSON Viewer preference are saved locally in your browser profile. Microsoft Edge holds active CORS rules for the browser session. The extension removes a tab's rule when the tab closes. You can turn off a rule in its tab, change language or JSON settings, or uninstall the extension to remove its locally stored preferences. Files you download or data you copy can be removed separately through your operating system.
+The language, JSON Viewer preference and screenshot save format (PNG, JPEG or WebP and its quality) are saved locally in your browser profile. Microsoft Edge holds active CORS rules for the browser session. The extension removes a tab's rule when the tab closes. You can turn off a rule in its tab, change language or JSON settings, or uninstall the extension to remove its locally stored preferences. Files you download or data you copy can be removed separately through your operating system.
 
 For privacy questions, contact the maintainer through the [Dev Workbench GitHub repository](https://github.com/thang211192/dev-workbench).
 
@@ -46,6 +46,6 @@ Báo cáo SEO được tạo cục bộ. Khi mở công cụ SEO bên ngoài, d�
 
 Dev Workbench hoạt động cục bộ. Tiện ích không dùng máy chủ thu thập dữ liệu của nhà phát triển, đo lường từ xa, quảng cáo hoặc tài khoản người dùng. Tiện ích không tự động gửi hay bán nội dung trang, ảnh chụp, URL hoặc dữ liệu đã sao chép. Trình duyệt hoặc hệ điều hành nhận dữ liệu clipboard hay file PNG khi bạn yêu cầu. Nếu bạn dán hoặc gửi nội dung sang ứng dụng khác, ứng dụng đó xử lý nội dung theo chính sách riêng.
 
-Ngôn ngữ và lựa chọn Xem JSON được lưu cục bộ trong hồ sơ trình duyệt. Edge giữ quy tắc CORS trong phiên trình duyệt. Tiện ích xóa quy tắc của tab khi đóng tab. Bạn có thể tắt CORS, đổi ngôn ngữ hoặc cài đặt JSON, hoặc gỡ tiện ích để xóa các tùy chọn đã lưu. File tải về và dữ liệu đã sao chép có thể được xóa riêng qua hệ điều hành.
+Ngôn ngữ, lựa chọn Xem JSON và định dạng lưu ảnh chụp (PNG, JPEG hoặc WebP kèm chất lượng) được lưu cục bộ trong hồ sơ trình duyệt. Edge giữ quy tắc CORS trong phiên trình duyệt. Tiện ích xóa quy tắc của tab khi đóng tab. Bạn có thể tắt CORS, đổi ngôn ngữ hoặc cài đặt JSON, hoặc gỡ tiện ích để xóa các tùy chọn đã lưu. File tải về và dữ liệu đã sao chép có thể được xóa riêng qua hệ điều hành.
 
 Nếu có câu hỏi về quyền riêng tư, hãy liên hệ người bảo trì qua [repo Dev Workbench trên GitHub](https://github.com/thang211192/dev-workbench).

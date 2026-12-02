@@ -2,6 +2,15 @@ const messages = {
   vi: {
     title: "Chụp màn hình",
     select: "Chọn và chỉnh sửa", selectHint: "Bấm vào một chú thích để chọn. Kéo để di chuyển, kéo ô vuông để đổi kích thước, nhấn Delete để xóa. Bấm đúp vào chữ để sửa.",
+    magnifier: "Kính lúp", magnifierHint: "Kéo để tạo kính lúp phóng to 2× vùng ảnh bên dưới.",
+    beautify: "Làm đẹp ảnh: nền, bóng, viền, khung trình duyệt",
+    bgLabel: "Nền", bg0: "Không", bg1: "Tím hồng", bg2: "Xanh biển", bg3: "Cam đỏ", bg4: "Xám tối", bg5: "Sáng",
+    padLabel: "Lề", pad0: "Nhỏ", pad1: "Vừa", pad2: "Lớn",
+    fxShadow: "Bóng", fxRound: "Bo góc", fxBorder: "Viền", fxBrowser: "Khung trình duyệt",
+    history: "Ảnh chụp gần đây", historyTitle: "Ảnh chụp gần đây", historyClose: "Đóng danh sách",
+    historyKeep: "Lưu ảnh chụp gần đây trên máy này (tối đa 10)", historyClear: "Xóa tất cả", historyDelete: "Xóa ảnh này",
+    historyEmpty: "Chưa có ảnh nào. Ảnh bạn chụp sẽ xuất hiện ở đây.", historyHint: "Chọn một ảnh để chỉnh sửa tiếp.",
+    historyError: "Không lưu được ảnh vào lịch sử (hết dung lượng?).",
     crop: "Cắt ảnh", cropHint: "Kéo để chọn vùng giữ lại, rồi nhấn Enter hoặc nút Áp dụng.", cropApply: "Áp dụng cắt",
     arrow: "Mũi tên", text: "Văn bản", color: "Màu chú thích",
     line: "Đường thẳng", lineHint: "Kéo từ điểm đầu đến điểm cuối của đường thẳng.",
@@ -29,6 +38,15 @@ const messages = {
   en: {
     title: "Screenshot",
     select: "Select and edit", selectHint: "Click an annotation to select it. Drag to move, drag a square handle to resize, press Delete to remove. Double-click text to edit it.",
+    magnifier: "Magnifier", magnifierHint: "Drag to add a magnifier that zooms the image underneath 2×.",
+    beautify: "Beautify: background, shadow, border, browser frame",
+    bgLabel: "Background", bg0: "None", bg1: "Purple pink", bg2: "Ocean", bg3: "Sunset", bg4: "Dark slate", bg5: "Light",
+    padLabel: "Margin", pad0: "Small", pad1: "Medium", pad2: "Large",
+    fxShadow: "Shadow", fxRound: "Rounded", fxBorder: "Border", fxBrowser: "Browser frame",
+    history: "Recent captures", historyTitle: "Recent captures", historyClose: "Close list",
+    historyKeep: "Keep recent captures on this device (up to 10)", historyClear: "Clear all", historyDelete: "Delete this capture",
+    historyEmpty: "No captures yet. Screenshots you take will appear here.", historyHint: "Choose a capture to keep editing.",
+    historyError: "Could not save the capture to history (out of space?).",
     crop: "Crop image", cropHint: "Drag to choose the area to keep, then press Enter or Apply.", cropApply: "Apply crop",
     arrow: "Arrow", text: "Text", color: "Annotation color",
     line: "Line", lineHint: "Drag from the start to the end of the line.",
@@ -57,15 +75,20 @@ const messages = {
 
 // Size presets multiply each tool's base size (CSS pixels on the displayed image).
 const SCALES = [.65, 1, 1.6, 2.5];
-const BASE_SIZE = { arrow: 4, line: 3, pen: 3, rect: 3, circle: 3, oval: 3, step: 14, text: 22 };
-const MODES = ["select", "crop", "arrow", "line", "pen", "rect", "circle", "oval", "step", "highlight", "blur", "text"];
-const SHORTCUTS = { v: "select", x: "crop", a: "arrow", l: "line", p: "pen", r: "rect", c: "circle", o: "oval", n: "step", h: "highlight", b: "blur", t: "text" };
+const BASE_SIZE = { arrow: 4, line: 3, pen: 3, rect: 3, circle: 3, oval: 3, magnifier: 3, step: 14, text: 22 };
+const MODES = ["select", "crop", "arrow", "line", "pen", "rect", "circle", "oval", "magnifier", "step", "highlight", "blur", "text"];
+const SHORTCUTS = { v: "select", x: "crop", a: "arrow", l: "line", p: "pen", r: "rect", c: "circle", o: "oval", m: "magnifier", n: "step", h: "highlight", b: "blur", t: "text" };
 const EXTRA_KEYS = { "copy-image": "Enter", undo: "Ctrl+Z", redo: "Ctrl+Shift+Z", delete: "Delete", save: "Ctrl+S" };
-const BOX_KINDS = ["rect", "circle", "oval", "highlight", "blur"];
+const BOX_KINDS = ["rect", "circle", "oval", "magnifier", "highlight", "blur"];
 const FRAME_KINDS = ["rect", "circle", "oval"];
 const LINE_KINDS = ["arrow", "line"];
 const HISTORY_LIMIT = 100;
 const EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+// Presentation options applied around the image when sharing (preview in CSS, export in compose()).
+const BACKGROUNDS = [null, ["#7c3aed", "#ec4899"], ["#06b6d4", "#3b82f6"], ["#f59e0b", "#ef4444"], ["#111827", "#475569"], ["#f8fafc", "#cbd5e1"]];
+const PADS = [24, 48, 80]; // CSS pixels around the image
+const BAR_HEIGHT = 36; // CSS pixels of the browser frame's address bar
+const RECENT_LIMIT = 10;
 
 let copy = messages.vi;
 let parentOrigin;
@@ -92,6 +115,11 @@ let feedbackTimer;
 let mode = "arrow";
 const frameFlags = { fill: false, rounded: false, dashed: false };
 let saveFormat = { type: "image/png", quality: .92 };
+const look = { on: false, bg: 1, pad: 1, shadow: true, round: true, border: false, browser: false };
+let pageUrl = ""; // address of the captured page, for the browser frame and file names
+let currentId = null; // entry of the recent captures list that edits are saved to
+let persistTimer;
+let historyOn = true;
 
 function point(event) {
   const rect = canvas.getBoundingClientRect();
@@ -221,6 +249,26 @@ function drawAnnotation(item) {
     }
     if (points.length > 1) ctx.lineTo(points.at(-1).x, points.at(-1).y);
     ctx.stroke();
+  } else if (item.kind === "magnifier") {
+    const box = itemBox(item);
+    const r = box.width / 2;
+    const cx = box.x + r;
+    const cy = box.y + r;
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(r, .5), 0, Math.PI * 2);
+    ctx.shadowColor = "rgba(0, 0, 0, .45)";
+    ctx.shadowBlur = item.size * 3;
+    ctx.shadowOffsetY = item.size;
+    ctx.fillStyle = "#fff";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.save();
+    ctx.clip();
+    // Zooms the original image (2x), not the other annotations, like the blur tool.
+    ctx.drawImage(image, region.x + cx - r / 2, region.y + cy - r / 2, r, r, box.x, box.y, r * 2, r * 2);
+    ctx.restore();
+    ctx.lineWidth = item.size * 1.5;
+    ctx.stroke();
   } else if (FRAME_KINDS.includes(item.kind)) {
     const box = itemBox(item);
     ctx.lineWidth = item.size;
@@ -285,7 +333,7 @@ function itemBox(item) {
     ctx.restore();
     return { x: item.start.x, y: item.start.y, width, height: item.size * 1.2 };
   }
-  return bounds(item.start, item.kind === "circle" ? squareEnd(item.start, item.end) : item.end);
+  return bounds(item.start, item.kind === "circle" || item.kind === "magnifier" ? squareEnd(item.start, item.end) : item.end);
 }
 
 const inflate = (box, amount) => ({ x: box.x - amount, y: box.y - amount, width: box.width + amount * 2, height: box.height + amount * 2 });
@@ -325,6 +373,10 @@ function hitItem(item, p, tolerance) {
     }
     case "step":
       return Math.hypot(p.x - item.start.x, p.y - item.start.y) <= item.size + tolerance;
+    case "magnifier": {
+      const box = itemBox(item);
+      return Math.hypot(p.x - box.x - box.width / 2, p.y - box.y - box.height / 2) <= box.width / 2 + tolerance;
+    }
     default:
       return inside(inflate(itemBox(item), tolerance / 2), p);
   }
@@ -448,6 +500,7 @@ function commit() {
   if (history.length > HISTORY_LIMIT + 1) history.shift();
   cursor = history.length - 1;
   syncControls();
+  persistSoon();
 }
 
 function restore(index) {
@@ -461,6 +514,7 @@ function restore(index) {
   cropBox = null;
   syncControls();
   redraw();
+  persistSoon();
 }
 
 function undo() {
@@ -561,15 +615,20 @@ function selectMode(next) {
   redraw();
 }
 
-function useRegion(next) {
+// Shows `image` cropped to `next`, with any saved annotations, as a fresh editing session.
+function showImage(next, items = []) {
+  finishText(false);
   region = { ...next };
   canvas.width = region.width;
   canvas.height = region.height;
+  annotations.splice(0, annotations.length, ...items);
   history.length = 0;
   history.push(snapshot());
   cursor = 0;
+  get("stage").hidden = false;
   get("edit-tools").hidden = false;
   selectMode("arrow");
+  applyLook();
   get("arrow").focus();
 }
 
@@ -739,7 +798,7 @@ canvas.addEventListener("pointerup", event => {
   }
   const dx = Math.abs(gesture.end.x - gesture.start.x);
   const dy = Math.abs(gesture.end.y - gesture.start.y);
-  const area = gesture.kind === "blur" || gesture.kind === "highlight";
+  const area = ["blur", "highlight", "magnifier"].includes(gesture.kind);
   if (gesture.kind === "pen") {
     const last = gesture.points.at(-1);
     if (last.x !== gesture.end.x || last.y !== gesture.end.y) gesture.points.push(gesture.end);
@@ -866,13 +925,154 @@ function report(message) {
   feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 2800);
 }
 
+const pad2 = value => String(value).padStart(2, "0");
+
+// example.com-2026-12-02-143005.png
+function fileName(extension) {
+  let host = "screenshot";
+  try {
+    host = new URL(pageUrl).hostname.replace(/^www\./, "") || host;
+  } catch {
+    // No page address: keep the generic name.
+  }
+  const now = new Date();
+  const day = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  const time = `${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+  return `${host.replace(/[^a-z0-9.-]/gi, "-")}-${day}-${time}.${extension}`;
+}
+
+function roundedPath(g, x, y, width, height, radius) {
+  g.beginPath();
+  if (radius > 0) g.roundRect(x, y, width, height, Math.min(radius, width / 2, height / 2));
+  else g.rect(x, y, width, height);
+}
+
+function displayUrl() {
+  try {
+    const url = new URL(pageUrl);
+    return url.host + (url.pathname === "/" ? "" : url.pathname);
+  } catch {
+    return pageUrl;
+  }
+}
+
+// The picture as it is shared: the canvas, optionally inside a browser frame, over a background with a shadow.
+// Sizes are in CSS pixels of the preview scaled by k, so the export matches what is shown.
+function compose(type) {
+  if (!look.on) return canvas;
+  const k = canvas.width / canvas.getBoundingClientRect().width;
+  const margin = Math.round(PADS[look.pad] * k);
+  const bar = look.browser && pageUrl ? Math.round(BAR_HEIGHT * k) : 0;
+  const width = canvas.width;
+  const height = canvas.height + bar;
+  const out = document.createElement("canvas");
+  out.width = width + margin * 2;
+  out.height = height + margin * 2;
+  const g = out.getContext("2d");
+  const colors = BACKGROUNDS[look.bg];
+  if (colors) {
+    const gradient = g.createLinearGradient(0, 0, out.width, out.height);
+    gradient.addColorStop(0, colors[0]);
+    gradient.addColorStop(1, colors[1]);
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, out.width, out.height);
+  } else if (type !== "image/png") {
+    g.fillStyle = "#fff"; // JPEG has no transparency
+    g.fillRect(0, 0, out.width, out.height);
+  }
+  const radius = look.round ? 10 * k : 0;
+  g.save();
+  if (look.shadow) {
+    g.shadowColor = "rgba(0, 0, 0, .35)";
+    g.shadowBlur = 24 * k;
+    g.shadowOffsetY = 8 * k;
+  }
+  g.fillStyle = "#fff";
+  roundedPath(g, margin, margin, width, height, radius);
+  g.fill();
+  g.restore();
+  g.save();
+  roundedPath(g, margin, margin, width, height, radius);
+  g.clip();
+  if (bar) {
+    g.fillStyle = "#f1f3f4";
+    g.fillRect(margin, margin, width, bar);
+    ["#ff5f57", "#febc2e", "#28c840"].forEach((color, index) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(margin + (18 + index * 18) * k, margin + bar / 2, 5.5 * k, 0, Math.PI * 2);
+      g.fill();
+    });
+    const left = margin + 76 * k;
+    const right = margin + width - 14 * k;
+    g.fillStyle = "#fff";
+    roundedPath(g, left, margin + bar / 2 - 12 * k, right - left, 24 * k, 12 * k);
+    g.fill();
+    g.fillStyle = "#5f6368";
+    g.font = `${13 * k}px "Segoe UI", sans-serif`;
+    g.textBaseline = "middle";
+    let text = displayUrl();
+    const room = right - left - 24 * k;
+    while (text.length > 1 && g.measureText(text).width > room) text = text.slice(0, -2) + "…";
+    g.fillText(text, left + 12 * k, margin + bar / 2 + k * .5);
+  }
+  g.drawImage(canvas, margin, margin + bar);
+  g.restore();
+  if (look.border) {
+    g.strokeStyle = "rgba(0, 0, 0, .2)";
+    g.lineWidth = k;
+    roundedPath(g, margin + k / 2, margin + k / 2, width - k, height - k, radius);
+    g.stroke();
+  }
+  return out;
+}
+
+function applyLook() {
+  const box = get("canvas-box");
+  const frame = get("canvas-frame");
+  const colors = BACKGROUNDS[look.bg];
+  const bar = look.on && look.browser && pageUrl;
+  box.style.setProperty("--frame-pad", look.on ? `${PADS[look.pad]}px` : "0px");
+  box.style.setProperty("--bar", bar ? `${BAR_HEIGHT}px` : "0px");
+  box.style.background = look.on && colors ? `linear-gradient(135deg, ${colors[0]}, ${colors[1]})` : "";
+  frame.style.boxShadow = look.on && look.shadow ? "0 8px 24px rgba(0, 0, 0, .35)" : "";
+  frame.style.borderRadius = look.on && look.round ? "10px" : "";
+  frame.style.outline = look.on && look.border ? "1px solid rgba(0, 0, 0, .2)" : "";
+  frame.style.outlineOffset = "-1px";
+  get("browser-bar").hidden = !bar;
+  get("browser-url").textContent = displayUrl();
+  get("fx-browser").disabled = !pageUrl;
+  get("beautify-tools").hidden = !look.on;
+  get("beautify").setAttribute("aria-pressed", String(look.on));
+  get("stage").style.setProperty("--tools", look.on ? "72px" : "36px");
+}
+
+function readLook() {
+  look.bg = Number(get("bg-style").value);
+  look.pad = Number(get("bg-pad").value);
+  look.shadow = get("fx-shadow").checked;
+  look.round = get("fx-round").checked;
+  look.border = get("fx-border").checked;
+  look.browser = get("fx-browser").checked && Boolean(pageUrl);
+  applyLook();
+}
+
+get("beautify").addEventListener("click", event => {
+  look.on = !look.on;
+  if (event.detail) event.currentTarget.blur();
+  applyLook();
+});
+["bg-style", "bg-pad"].forEach(id => get(id).addEventListener("change", readLook));
+["fx-shadow", "fx-round", "fx-border", "fx-browser"].forEach(id => get(id).addEventListener("change", readLook));
+
 function renderImage(type = "image/png", quality) {
   finishText();
   gesture = null;
   redraw(false);
   // toBlob copies the bitmap when called, so the selection can be drawn again right after.
+  const source = compose(type);
   const blob = new Promise((resolve, reject) => {
-    canvas.toBlob(result => result ? resolve(result) : reject(new Error()), type, quality);
+    source.toBlob(result => result ? resolve(result) : reject(new Error()), type, quality);
   });
   redraw();
   return blob;
@@ -897,7 +1097,7 @@ async function saveImage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `dev-workbench-screenshot.${extension}`;
+    link.download = fileName(extension);
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch {
@@ -908,7 +1108,8 @@ async function saveImage() {
 get("copy-image").addEventListener("click", copyImage);
 get("save").addEventListener("click", saveImage);
 
-const preferences = globalThis.chrome?.storage?.local;
+const storage = globalThis.chrome?.storage?.local;
+const preferences = storage;
 function syncSaveControls() {
   get("format").value = saveFormat.type;
   get("quality").value = String(saveFormat.quality);
@@ -932,9 +1133,159 @@ async function loadSaveFormat() {
   syncSaveControls();
 }
 
-async function initialize(dataUrl, language, notice) {
+// ---- recent captures: the original image and the editing state are kept in extension storage ----
+const recentKey = id => `screenshot:${id}`;
+
+async function readIndex() {
+  const { screenshotIndex } = await storage.get("screenshotIndex");
+  return Array.isArray(screenshotIndex) ? screenshotIndex : [];
+}
+
+async function thumbnail(bitmap) {
+  const scale = Math.min(1, 220 / bitmap.width);
+  const small = document.createElement("canvas");
+  small.width = Math.max(1, Math.round(bitmap.width * scale));
+  small.height = Math.max(1, Math.round(bitmap.height * scale));
+  small.getContext("2d").drawImage(bitmap, 0, 0, small.width, small.height);
+  return small.toDataURL("image/jpeg", .6);
+}
+
+async function recordCapture(dataUrl) {
+  currentId = null;
+  if (!storage || !historyOn) return;
+  try {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await storage.set({ [recentKey(id)]: dataUrl });
+    const entry = {
+      id, time: Date.now(), url: pageUrl, width: image.width, height: image.height,
+      thumb: await thumbnail(image), region: { ...region }, items: []
+    };
+    const index = [entry, ...await readIndex()];
+    const dropped = index.splice(RECENT_LIMIT);
+    await storage.set({ screenshotIndex: index });
+    if (dropped.length) await storage.remove(dropped.map(item => recentKey(item.id)));
+    currentId = id;
+  } catch {
+    report(copy.historyError);
+  }
+}
+
+// Saves the crop and annotations of the open capture shortly after each change.
+function persistSoon() {
+  if (!currentId) return;
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(flushPersist, 500);
+}
+
+async function flushPersist() {
+  clearTimeout(persistTimer);
+  if (!currentId || !storage) return;
+  try {
+    const index = await readIndex();
+    const entry = index.find(item => item.id === currentId);
+    if (!entry) return;
+    entry.region = { ...region };
+    entry.items = structuredClone(annotations);
+    await storage.set({ screenshotIndex: index });
+  } catch {
+    report(copy.historyError);
+  }
+}
+
+async function openRecent(id) {
+  const entry = (await readIndex()).find(item => item.id === id);
+  const data = (await storage.get(recentKey(id)))[recentKey(id)];
+  if (!entry || typeof data !== "string" || !data.startsWith("data:image/png;base64,")) {
+    report(copy.loadError);
+    return;
+  }
+  await flushPersist();
+  image = await createImageBitmap(await (await fetch(data)).blob());
+  pageUrl = entry.url ?? "";
+  currentId = id;
+  showImage(entry.region, entry.items);
+  setHistoryPanel(false);
+}
+
+async function renderRecent() {
+  const list = get("history-list");
+  list.replaceChildren();
+  const entries = storage ? await readIndex() : [];
+  get("history-empty").hidden = entries.length > 0;
+  get("history-clear").disabled = entries.length === 0;
+  for (const entry of entries) {
+    const item = document.createElement("li");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "recent-open";
+    const thumb = document.createElement("img");
+    thumb.alt = "";
+    thumb.src = entry.thumb;
+    const label = document.createElement("span");
+    let host = "";
+    try {
+      host = new URL(entry.url).hostname;
+    } catch {
+      host = copy.title;
+    }
+    label.textContent = `${host} · ${new Date(entry.time).toLocaleString(document.documentElement.lang)} · ${entry.width}×${entry.height}`;
+    open.append(thumb, label);
+    open.addEventListener("click", () => openRecent(entry.id));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "recent-delete";
+    remove.title = copy.historyDelete;
+    remove.setAttribute("aria-label", copy.historyDelete);
+    remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>';
+    remove.addEventListener("click", async () => {
+      if (entry.id === currentId) currentId = null;
+      await storage.set({ screenshotIndex: (await readIndex()).filter(other => other.id !== entry.id) });
+      await storage.remove(recentKey(entry.id));
+      renderRecent();
+    });
+    item.append(open, remove);
+    list.append(item);
+  }
+}
+
+function setHistoryPanel(open) {
+  get("history-panel").hidden = !open;
+  get("open-history").setAttribute("aria-expanded", String(open));
+  if (open) {
+    renderRecent();
+    hint.textContent = copy.historyHint;
+  }
+}
+
+get("open-history").addEventListener("click", () => setHistoryPanel(get("history-panel").hidden));
+get("history-close").addEventListener("click", () => setHistoryPanel(false));
+get("history-keep").addEventListener("change", () => {
+  historyOn = get("history-keep").checked;
+  storage?.set({ screenshotHistoryOn: historyOn }).catch(() => {});
+});
+get("history-clear").addEventListener("click", async () => {
+  const entries = await readIndex();
+  currentId = null;
+  await storage.remove(["screenshotIndex", ...entries.map(entry => recentKey(entry.id))]);
+  renderRecent();
+});
+window.addEventListener("pagehide", flushPersist);
+
+async function loadHistoryPrefs() {
+  try {
+    const { screenshotHistoryOn } = (await storage?.get("screenshotHistoryOn")) ?? {};
+    historyOn = screenshotHistoryOn !== false;
+  } catch {
+    historyOn = true;
+  }
+  get("history-keep").checked = historyOn;
+}
+
+// dataUrl is null when the editor is opened only to browse recent captures.
+async function initialize(dataUrl, language, notice, url = "") {
   const lang = language === "en" ? "en" : "vi";
   copy = messages[lang];
+  pageUrl = typeof url === "string" ? url : "";
   document.documentElement.lang = lang;
   document.title = `${copy.title} · Dev Workbench`;
   document.querySelectorAll("[data-label]").forEach(node => {
@@ -942,6 +1293,7 @@ async function initialize(dataUrl, language, notice) {
     node.title = label;
     node.setAttribute("aria-label", label);
   });
+  document.querySelectorAll("[data-text]").forEach(node => { node.textContent = copy[node.dataset.text]; });
   // Show each tool's keyboard shortcut in its tooltip.
   for (const [letter, id] of Object.entries(SHORTCUTS)) {
     get(id).title = `${copy[id]} (${letter.toUpperCase()})`;
@@ -951,16 +1303,23 @@ async function initialize(dataUrl, language, notice) {
     get(id).title = `${get(id).title} (${shortcut})`;
     get(id).setAttribute("aria-keyshortcuts", shortcut);
   }
-  [...get("size").options].forEach((option, index) => { option.textContent = copy["size" + index]; });
-  [...get("text-style").options].forEach((option, index) => { option.textContent = copy["textStyle" + index]; });
+  [["size", 4], ["text-style", 3], ["bg-style", 6], ["bg-pad", 3]].forEach(([id, count]) => {
+    const key = { size: "size", "text-style": "textStyle", "bg-style": "bg", "bg-pad": "pad" }[id];
+    [...get(id).options].slice(0, count).forEach((option, index) => { option.textContent = copy[key + index]; });
+  });
   hint.textContent = copy.loading;
-  await loadSaveFormat();
+  await Promise.all([loadSaveFormat(), loadHistoryPrefs()]);
+  if (!dataUrl) {
+    hint.textContent = copy.historyHint;
+    setHistoryPanel(true);
+    return;
+  }
   try {
     const blob = await (await fetch(dataUrl)).blob();
     image = await createImageBitmap(blob);
-    get("stage").hidden = false;
-    useRegion({ x: 0, y: 0, width: image.width, height: image.height });
+    showImage({ x: 0, y: 0, width: image.width, height: image.height });
     if (notice === "truncated") report(copy.truncated);
+    recordCapture(dataUrl);
   } catch {
     report(copy.loadError);
   }
@@ -973,7 +1332,8 @@ function closeEditor() {
 get("close-editor").addEventListener("click", closeEditor);
 window.addEventListener("keydown", event => {
   if (event.key !== "Escape" || event.defaultPrevented) return;
-  if (textDraft) finishText(false);
+  if (!get("history-panel").hidden) setHistoryPanel(false);
+  else if (textDraft) finishText(false);
   else if (cropBox || selected >= 0) {
     cropBox = null;
     selected = -1;
@@ -984,11 +1344,12 @@ window.addEventListener("keydown", event => {
 
 window.addEventListener("message", function receive(event) {
   if (event.source !== window.parent || event.data?.type !== "dev-workbench-screenshot-image") return;
-  const { image, language, notice } = event.data;
-  if (typeof image !== "string" || !image.startsWith("data:image/png;base64,")) return;
+  const { image, language, notice, pageUrl: url } = event.data;
+  const browseOnly = notice === "history" && image === null;
+  if (!browseOnly && (typeof image !== "string" || !image.startsWith("data:image/png;base64,"))) return;
   window.removeEventListener("message", receive);
   parentOrigin = event.origin;
-  initialize(image, language, notice);
+  initialize(image, language, notice, url);
 });
 if (window.parent !== window) window.parent.postMessage({ type: "dev-workbench-screenshot-ready" }, "*");
 else report(copy.loadError);

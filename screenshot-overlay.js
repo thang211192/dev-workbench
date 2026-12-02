@@ -8,7 +8,7 @@ export function startScreenshotCapture(editorUrl, language) {
   const en = language === "en";
   const t = en ? {
     title: "Screenshot", area: "Capture area", visible: "Capture visible screen", full: "Capture full page",
-    close: "Close", copy: "Copy", save: "Save", markup: "Markup capture",
+    history: "Recent captures", close: "Close", copy: "Copy", save: "Save", markup: "Markup capture",
     hint: "Drag to select the area to capture.",
     copied: "Image copied", copyError: "Could not copy the image. You can save it instead.",
     saveError: "Could not create the image. Try again.",
@@ -18,7 +18,7 @@ export function startScreenshotCapture(editorUrl, language) {
     format: "File format", quality: "Image quality"
   } : {
     title: "Chụp màn hình", area: "Chụp vùng", visible: "Chụp màn hình hiển thị", full: "Chụp toàn trang",
-    close: "Đóng", copy: "Sao chép", save: "Lưu", markup: "Đánh dấu ảnh",
+    history: "Ảnh gần đây", close: "Đóng", copy: "Sao chép", save: "Lưu", markup: "Đánh dấu ảnh",
     hint: "Kéo chuột để chọn vùng cần chụp.",
     copied: "Đã sao chép ảnh", copyError: "Không sao chép được ảnh. Bạn có thể lưu ảnh thay thế.",
     saveError: "Không tạo được ảnh. Hãy thử lại.",
@@ -32,6 +32,7 @@ export function startScreenshotCapture(editorUrl, language) {
     area: '<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/>',
     visible: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6M12 17v4"/>',
     full: '<rect x="7" y="3" width="10" height="18" rx="1.5"/><path d="M10 8h4M10 12h4M10 16h4"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/>',
     close: '<path d="m6 6 12 12M18 6 6 18"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
     save: '<path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/>',
@@ -102,6 +103,7 @@ export function startScreenshotCapture(editorUrl, language) {
   const areaButton = button(top, "area", t.area, true);
   const visibleButton = button(top, "visible", t.visible, false);
   const fullButton = button(top, "full", t.full, false);
+  const historyButton = button(top, "history", t.history);
   const closeButton = button(top, "close", "");
   closeButton.setAttribute("aria-label", t.close);
   closeButton.title = t.close;
@@ -242,6 +244,15 @@ export function startScreenshotCapture(editorUrl, language) {
     }
   }
 
+  // example.com-2026-12-02-143005.png
+  function fileName(extension) {
+    const now = new Date();
+    const pad = value => String(value).padStart(2, "0");
+    const host = location.hostname.replace(/^www\./, "").replace(/[^a-z0-9.-]/gi, "-") || "screenshot";
+    const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    return `${host}-${day}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.${extension}`;
+  }
+
   // Output pixels per CSS pixel (covers browser zoom and display scaling).
   const scaleX = () => frozen.bitmap.width / innerWidth;
   const scaleY = () => frozen.bitmap.height / innerHeight;
@@ -376,7 +387,7 @@ export function startScreenshotCapture(editorUrl, language) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `dev-workbench-screenshot.${EXTENSIONS[blob.type] ?? "png"}`;
+      link.download = fileName(EXTENSIONS[blob.type] ?? "png");
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       close();
@@ -548,6 +559,9 @@ export function startScreenshotCapture(editorUrl, language) {
     }
   }
 
+  historyButton.addEventListener("click", () => {
+    if (!busy && !capturing) openEditor(null, "history");
+  });
   cancelButton.addEventListener("click", () => { cancelled = true; });
   root.addEventListener("wheel", event => { if (capturing) event.preventDefault(); }, { passive: false });
 
@@ -572,12 +586,16 @@ export function startScreenshotCapture(editorUrl, language) {
     const url = new URL(editorUrl);
     const editorOrigin = url.protocol + "//" + url.host;
     const timeout = setTimeout(() => dialog.close(), 5000);
+    let sent = false;
 
     function receive(event) {
       if (event.source !== frame.contentWindow || event.origin !== editorOrigin) return;
-      if (event.data?.type === "dev-workbench-screenshot-ready" && image) {
-        frame.contentWindow.postMessage({ type: "dev-workbench-screenshot-image", image, language, notice }, editorOrigin);
-        image = null;
+      if (event.data?.type === "dev-workbench-screenshot-ready" && !sent) {
+        // The page address (no query or fragment) is used for the browser frame and the file name.
+        frame.contentWindow.postMessage({
+          type: "dev-workbench-screenshot-image", image, language, notice, pageUrl: location.origin + location.pathname
+        }, editorOrigin);
+        sent = true;
         clearTimeout(timeout);
       }
       if (event.data?.type === "dev-workbench-screenshot-close") dialog.close();

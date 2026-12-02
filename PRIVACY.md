@@ -13,6 +13,7 @@ This policy applies to the Dev Workbench extension for Microsoft Edge.
 - **Color Picker and Screenshot:** Read the visible pixels of the current tab when you invoke the respective tool. The captured image and screenshot annotations are processed in memory for the active editing session.
 - **Link Extractor:** Reads link destinations from the current page or the block you choose. Extracted links and regex filters stay in memory while the tool is open.
 - **SEO Meta One Click:** Reads metadata, headings, image attributes, links and script addresses from the current page on demand. The report stays in memory while the popup is open.
+- **Recent screenshots:** After you take a screenshot, the editor keeps the original image, a small thumbnail, the page address (without query string or fragment), your crop and your annotations in the extension's local storage on this device, for up to the 10 most recent captures. You can turn this off, delete single captures or clear them all from the "Recent captures" list in the editor. The editor can optionally draw that address into the exported image as a browser frame.
 - **Clipboard and downloads:** The tools write a color code, URL list, or PNG to your clipboard when you use a copy action. The screenshot editor can save a PNG when you choose to download it. The extension does not read your clipboard.
 
 ### Where data is stored and shared
@@ -38,6 +39,7 @@ Chính sách này áp dụng cho tiện ích Dev Workbench trên Microsoft Edge.
 - **Lấy màu và chụp màn hình:** Đọc các điểm ảnh đang hiển thị trong tab khi bạn mở công cụ tương ứng. Ảnh chụp và chú thích được xử lý trong bộ nhớ của phiên chỉnh sửa.
 - **Lấy liên kết:** Đọc địa chỉ liên kết trên trang hoặc trong khối được chọn. Danh sách và biểu thức lọc nằm trong bộ nhớ trong lúc mở công cụ.
 - **SEO Meta One Click:** Đọc metadata, đề mục, thuộc tính ảnh, liên kết và địa chỉ script của trang hiện tại khi người dùng chọn công cụ. Báo cáo nằm trong bộ nhớ khi popup đang mở.
+- **Ảnh chụp gần đây:** Sau khi chụp, trình chỉnh sửa lưu ảnh gốc, ảnh thu nhỏ, địa chỉ trang (không gồm chuỗi truy vấn hay phần sau #), vùng cắt và chú thích trong bộ nhớ cục bộ của tiện ích trên máy này, tối đa 10 ảnh gần nhất. Bạn có thể tắt việc lưu, xóa từng ảnh hoặc xóa tất cả trong danh sách "Ảnh chụp gần đây" của trình chỉnh sửa. Trình chỉnh sửa cũng có thể vẽ địa chỉ này vào ảnh xuất ra dưới dạng khung trình duyệt nếu bạn chọn.
 - **Clipboard và tải file:** Khi bạn chọn sao chép, tiện ích ghi mã màu, danh sách URL hoặc PNG vào clipboard. Khi bạn chọn tải ảnh, trình chỉnh sửa lưu file PNG. Tiện ích không đọc clipboard.
 
 ### Lưu trữ và chia sẻ

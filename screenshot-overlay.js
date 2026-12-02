@@ -10,6 +10,14 @@ export function startScreenshotCapture(editorUrl, language) {
     title: "Screenshot", area: "Capture area", visible: "Capture visible screen", full: "Capture full page",
     history: "Recent captures", close: "Close", copy: "Copy", save: "Save", markup: "Markup capture",
     hint: "Drag to select the area to capture.",
+    redact: "Hide sensitive data",
+    redacted: n => `${n} sensitive area${n === 1 ? "" : "s"} found (emails, tokens, API keys, cards, IPs, phone numbers…) and will be blurred.`,
+    redactNone: "No sensitive data found on this screen.",
+    device: "Device",
+    deviceHint: "Pick a device, then press Capture. The page reloads in a frame of that size (CSS size only; touch and user agent are not emulated).",
+    deviceCapture: "Capture frame", deviceRotate: "Rotate", deviceLoading: "Loading the page in the frame…",
+    deviceBlocked: "This page does not allow being framed, so it cannot be shown at a device size.",
+    deviceScaled: percent => `Scaled to ${percent}% to fit the window.`,
     element: "Capture element",
     elementHint: "Hover a block on the page and click to capture it. Up selects the parent, Down goes back, Esc leaves.",
     elementClipped: "This block is larger than the screen, so only the visible part is captured.",
@@ -26,6 +34,14 @@ export function startScreenshotCapture(editorUrl, language) {
     title: "Chụp màn hình", area: "Chụp vùng", visible: "Chụp màn hình hiển thị", full: "Chụp toàn trang",
     history: "Ảnh gần đây", close: "Đóng", copy: "Sao chép", save: "Lưu", markup: "Đánh dấu ảnh",
     hint: "Kéo chuột để chọn vùng cần chụp.",
+    redact: "Che dữ liệu nhạy cảm",
+    redacted: n => `Tìm thấy ${n} vùng nhạy cảm (email, token, khóa API, thẻ, IP, số điện thoại…), sẽ được làm mờ.`,
+    redactNone: "Không thấy dữ liệu nhạy cảm trên màn hình này.",
+    device: "Thiết bị",
+    deviceHint: "Chọn thiết bị rồi bấm Chụp. Trang được tải lại trong khung có kích thước đó (chỉ kích thước CSS, không giả lập cảm ứng hay user agent).",
+    deviceCapture: "Chụp khung", deviceRotate: "Xoay ngang/dọc", deviceLoading: "Đang tải trang trong khung…",
+    deviceBlocked: "Trang này không cho nhúng vào khung nên không xem được ở kích thước thiết bị.",
+    deviceScaled: percent => `Đã thu nhỏ ${percent}% để vừa cửa sổ.`,
     element: "Chụp phần tử",
     elementHint: "Rê chuột vào một khối trên trang rồi bấm để chụp. ↑ chọn khối cha, ↓ chọn lại khối con, Esc để thoát.",
     elementClipped: "Khối này lớn hơn màn hình nên chỉ chụp phần đang nhìn thấy.",
@@ -42,6 +58,9 @@ export function startScreenshotCapture(editorUrl, language) {
 
   const icons = {
     area: '<path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/>',
+    redact: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.500 7-10V6zM9 12l2 2 4-4"/>',
+    device: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+    rotate: '<path d="M20 12a8 8 0 1 1-2.500-5.800M20 4v4h-4"/>',
     element: '<rect x="4" y="4" width="12" height="12" rx="1.5" stroke-dasharray="3 2"/><path d="m12 12 8 3-3.5 1.5L15 20z"/>',
     visible: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6M12 17v4"/>',
     full: '<rect x="7" y="3" width="10" height="18" rx="1.5"/><path d="M10 8h4M10 12h4M10 16h4"/>',
@@ -66,11 +85,17 @@ export function startScreenshotCapture(editorUrl, language) {
     .size { position: absolute; padding: 3px 7px; border-radius: 5px; background: #202020; font-size: 12px; white-space: nowrap; }
     select { height: 34px; padding: 0 6px; border: 0; border-radius: 7px; background: #2c2c2c; color: inherit; font: inherit; cursor: pointer; }
     .pick { position: absolute; pointer-events: none; outline: 2px solid #4da3ff; background: #4da3ff22; box-shadow: 0 0 0 100vmax #0008; }
+    .redact { position: absolute; pointer-events: none; outline: 1px dashed #ff4d4f; background: #ff4d4f33; }
+    .device-mode { pointer-events: none; }
+    .device-mode .bar { pointer-events: auto; }
+    .device-mode canvas, .device-mode .dim, .device-mode .box, .device-mode .pick, .device-mode .redact, .device-mode .progress { display: none; }
+    .device { top: 62px; left: 50%; transform: translateX(-50%); align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 16px); }
+    .device span { padding: 0 8px; white-space: nowrap; }
     .waiting { pointer-events: none; }
     .waiting .progress { pointer-events: auto; }
-    .waiting canvas, .waiting .dim, .waiting .box, .waiting .pick, .waiting .bar:not(.progress) { display: none; }
+    .waiting canvas, .waiting .dim, .waiting .box, .waiting .pick, .waiting .redact, .waiting .bar:not(.progress) { display: none; }
     .working { cursor: progress; }
-    .working canvas, .working .dim, .working .box, .working .bar:not(.progress) { display: none; }
+    .working canvas, .working .dim, .working .box, .working .redact, .working .bar:not(.progress) { display: none; }
     .progress { top: auto; bottom: 24px; left: 50%; transform: translateX(-50%); align-items: center; padding-left: 14px; }
     .bar { position: absolute; display: flex; gap: 2px; padding: 5px; border-radius: 10px; background: #202020; box-shadow: 0 4px 18px #0007; }
     .top { top: 12px; left: 50%; transform: translateX(-50%); flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 16px); }
@@ -93,6 +118,7 @@ export function startScreenshotCapture(editorUrl, language) {
   const button = (parent, icon, label, pressed) => {
     const node = make("button", "", parent);
     node.type = "button";
+    node.dataset.id = icon;
     node.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[icon]}</svg>`;
     const text = make("span", "", node);
     text.textContent = label;
@@ -106,6 +132,25 @@ export function startScreenshotCapture(editorUrl, language) {
   const layer = make("canvas", "", root);
   layer.setAttribute("aria-label", t.hint);
   const dim = make("div", "dim", root);
+  const redactLayer = make("div", "", root);
+  const devicePanel = make("div", "bar device", root);
+  devicePanel.hidden = true;
+  const deviceSelect = make("select", "", devicePanel);
+  const DEVICES = [["Phone S", 360, 640], ["Phone", 390, 844], ["Phone L", 430, 932], ["Tablet", 768, 1024], ["Tablet L", 1024, 1366], ["Laptop", 1366, 768]];
+  DEVICES.forEach(([name, width, height], index) => {
+    make("option", "", deviceSelect).value = String(index);
+    deviceSelect.lastChild.textContent = `${name} ${width}×${height}`;
+  });
+  deviceSelect.value = "1";
+  deviceSelect.setAttribute("aria-label", t.device);
+  deviceSelect.title = t.device;
+  const rotateButton = button(devicePanel, "rotate", "");
+  rotateButton.lastChild.remove();
+  rotateButton.title = t.deviceRotate;
+  rotateButton.setAttribute("aria-label", t.deviceRotate);
+  const deviceCaptureButton = button(devicePanel, "area", t.deviceCapture);
+  deviceCaptureButton.disabled = true;
+  const deviceInfo = make("span", "", devicePanel);
   const pickBox = make("div", "pick", root);
   pickBox.hidden = true;
   const pickLabel = make("div", "size", pickBox);
@@ -122,8 +167,10 @@ export function startScreenshotCapture(editorUrl, language) {
   const top = make("div", "bar top", root);
   const areaButton = button(top, "area", t.area, true);
   const elementButton = button(top, "element", t.element, false);
+  const deviceButton = button(top, "device", t.device, false);
   const visibleButton = button(top, "visible", t.visible, false);
   const fullButton = button(top, "full", t.full, false);
+  const redactButton = button(top, "redact", t.redact, false);
   const timerSelect = make("select", "", top);
   timerSelect.setAttribute("aria-label", t.timer);
   timerSelect.title = t.timer;
@@ -173,6 +220,11 @@ export function startScreenshotCapture(editorUrl, language) {
   let statusTimer;
   let editor;
   let busy = false;
+  let redactOn = false; // blur sensitive text automatically
+  let redactions = []; // viewport rectangles (CSS px) of sensitive text found when the page was frozen
+  let deviceRoot = null; // page element holding the device-size frame
+  let deviceFrame = null;
+  let deviceTurned = false;
   let timing = false; // a capture timer is counting down
   let pickMode = false; // choosing a page element to capture
   let elements = []; // visible elements measured when the page was frozen
@@ -190,6 +242,10 @@ export function startScreenshotCapture(editorUrl, language) {
     formatSelect.value = screenshotSave.type;
     qualitySelect.value = String(screenshotSave.quality);
     qualitySelect.hidden = screenshotSave.type === "image/png";
+  }).catch(() => {});
+  preferences?.get("screenshotRedact").then(({ screenshotRedact }) => {
+    redactOn = screenshotRedact === true;
+    redactButton.setAttribute("aria-pressed", String(redactOn));
   }).catch(() => {});
   preferences?.get("screenshotTimer").then(({ screenshotTimer }) => {
     if ([0, 3, 5].includes(screenshotTimer)) timerSelect.value = String(screenshotTimer);
@@ -247,9 +303,11 @@ export function startScreenshotCapture(editorUrl, language) {
       if (painted) await frames();
       const src = await capture();
       frozen = { src, bitmap: await decode(src) };
+      redactions = redactOn ? scanSensitive() : [];
     } finally {
       host.style.visibility = "";
     }
+    showRedactions();
     layer.width = frozen.bitmap.width;
     layer.height = frozen.bitmap.height;
     layer.getContext("2d").drawImage(frozen.bitmap, 0, 0);
@@ -265,6 +323,8 @@ export function startScreenshotCapture(editorUrl, language) {
   function setMode(next) {
     pickMode = next === "element";
     if (!pickMode) hidePick();
+    if (next !== "device") stopDevice();
+    deviceButton.setAttribute("aria-pressed", String(next === "device"));
     areaButton.setAttribute("aria-pressed", String(next === "area"));
     elementButton.setAttribute("aria-pressed", String(next === "element"));
     visibleButton.setAttribute("aria-pressed", String(next === "visible"));
@@ -278,12 +338,240 @@ export function startScreenshotCapture(editorUrl, language) {
     busy = true;
     try {
       await freeze(painted === true);
-      report(t.hint);
+      report(withRedactionNote(t.hint));
     } catch {
       report(t.captureError);
     } finally {
       busy = false;
     }
+  }
+
+  // ---- device-size frame: the page is reloaded in an iframe of the chosen CSS size and that frame is captured
+  function layoutDevice() {
+    if (!deviceRoot) return;
+    const [, width0, height0] = DEVICES[Number(deviceSelect.value)];
+    const [width, height] = deviceTurned ? [height0, width0] : [width0, height0];
+    const scale = Math.min(1, (innerWidth - 32) / width, (innerHeight - 150) / height);
+    const left = Math.round((innerWidth - width * scale) / 2);
+    const top = Math.round(Math.max(110, (innerHeight + 100 - height * scale) / 2));
+    const wrap = deviceRoot.firstChild;
+    Object.assign(wrap.style, { left: `${left}px`, top: `${top}px`, width: `${width * scale}px`, height: `${height * scale}px` });
+    Object.assign(deviceFrame.style, { width: `${width}px`, height: `${height}px`, transform: `scale(${scale})` });
+    deviceInfo.textContent = `${width}×${height}` + (scale < 1 ? ` · ${t.deviceScaled(Math.round(scale * 100))}` : "");
+  }
+
+  function stopDevice() {
+    deviceRoot?.remove();
+    deviceRoot = null;
+    deviceFrame = null;
+    devicePanel.hidden = true;
+    root.classList.remove("device-mode");
+  }
+
+  function startDevice() {
+    setMode("device");
+    clearSelection();
+    deviceRoot = document.createElement("div");
+    Object.assign(deviceRoot.style, { all: "initial", position: "fixed", inset: "0", zIndex: "2147483646", background: "#000b" });
+    const wrap = document.createElement("div");
+    Object.assign(wrap.style, { position: "absolute", overflow: "hidden", background: "#fff", borderRadius: "10px", boxShadow: "0 8px 30px #0008" });
+    deviceFrame = document.createElement("iframe");
+    deviceFrame.title = t.device;
+    Object.assign(deviceFrame.style, { border: "0", display: "block", transformOrigin: "0 0", background: "#fff" });
+    deviceFrame.addEventListener("load", () => {
+      try {
+        // A page that refuses to be framed is replaced by an error page we cannot read.
+        if (!deviceFrame.contentDocument?.documentElement) throw new Error();
+        deviceCaptureButton.disabled = false;
+        report(t.deviceHint);
+      } catch {
+        deviceCaptureButton.disabled = true;
+        report(t.deviceBlocked, true);
+      }
+    });
+    wrap.append(deviceFrame);
+    deviceRoot.append(wrap);
+    document.documentElement.append(deviceRoot);
+    deviceCaptureButton.disabled = true;
+    devicePanel.hidden = false;
+    root.classList.add("device-mode");
+    layoutDevice();
+    report(t.deviceLoading, true);
+    deviceFrame.src = location.href;
+  }
+
+  // The frame is page content, so only the overlay is hidden while it is photographed.
+  async function captureDevice() {
+    if (busy || !deviceRoot) return;
+    busy = true;
+    try {
+      const rect = deviceRoot.firstChild.getBoundingClientRect();
+      await freeze();
+      redactions = [];
+      showRedactions();
+      const area = intersect({ x: rect.left, y: rect.top, width: rect.width, height: rect.height }, { x: 0, y: 0, width: innerWidth, height: innerHeight });
+      stopDevice();
+      if (!area) throw new Error();
+      selection = area;
+      setMode("area");
+      dim.hidden = true;
+      updateBox();
+      showActions();
+    } catch {
+      report(t.captureError);
+    } finally {
+      busy = false;
+    }
+  }
+
+  deviceButton.addEventListener("click", () => { if (!busy && !timing) startDevice(); });
+  deviceSelect.addEventListener("change", layoutDevice);
+  rotateButton.addEventListener("click", () => {
+    deviceTurned = !deviceTurned;
+    layoutDevice();
+  });
+  deviceCaptureButton.addEventListener("click", captureDevice);
+  window.addEventListener("resize", layoutDevice);
+
+  redactButton.addEventListener("click", () => {
+    redactOn = !redactOn;
+    redactButton.setAttribute("aria-pressed", String(redactOn));
+    preferences?.set({ screenshotRedact: redactOn }).catch(() => {});
+    // Scan the page as it is now; the marks follow the frozen picture.
+    if (frozen && !busy) {
+      redactions = redactOn ? scanSensitive() : [];
+      showRedactions();
+      report(withRedactionNote(pickMode ? t.elementHint : t.hint));
+    }
+  });
+
+  // ---- environment details that go into bug reports
+  function collectEnv() {
+    const ua = navigator.userAgent;
+    const match = pattern => pattern.exec(ua)?.[1];
+    const browser = match(/Edg\/(\d+)/) ? `Edge ${match(/Edg\/(\d+)/)}`
+      : match(/Firefox\/(\d+)/) ? `Firefox ${match(/Firefox\/(\d+)/)}`
+      : match(/Chrome\/(\d+)/) ? `Chrome ${match(/Chrome\/(\d+)/)}`
+      : match(/Version\/(\d+)/) ? `Safari ${match(/Version\/(\d+)/)}` : "";
+    const os = navigator.userAgentData?.platform
+      || (/Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "");
+    return {
+      url: location.origin + location.pathname, time: Date.now(), timezone: -new Date().getTimezoneOffset(),
+      browser, os, ua, language: navigator.language, viewport: [innerWidth, innerHeight], dpr: devicePixelRatio
+    };
+  }
+
+  // ---- sensitive text: patterns that usually should not be shared in a screenshot
+  const luhn = digits => {
+    let sum = 0;
+    let doubled = false;
+    for (let index = digits.length - 1; index >= 0; index--) {
+      let digit = Number(digits[index]);
+      if (doubled && (digit *= 2) > 9) digit -= 9;
+      sum += digit;
+      doubled = !doubled;
+    }
+    return sum % 10 === 0;
+  };
+  const SENSITIVE = [
+    { re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g },
+    { re: /\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{4,}/g },
+    { re: /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{10,}\b|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}\b|\bAIza[0-9A-Za-z_-]{30,}\b/g },
+    { re: /\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|secret|password|passwd|token)\b\s*[:=]\s*["']?([^\s"',;]{4,})/gi, group: 1 },
+    { re: /\bBearer\s+([A-Za-z0-9._~+/=-]{16,})/g, group: 1 },
+    { re: /\b(?:\d[ -]?){13,19}\b/g, test: match => { const digits = match.replace(/\D/g, ""); return digits.length >= 13 && digits.length <= 19 && luhn(digits); } },
+    { re: /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g },
+    { re: /(?<![\w.])(?:\+84|0)[ .-]?\d{2,3}[ .-]?\d{3}[ .-]?\d{3,4}\b/g },
+    { re: /\b[A-Za-z0-9_-]{40,}\b/g, test: match => /[A-Za-z]/.test(match) && /\d/.test(match) }
+  ];
+  const visible = el => !el.checkVisibility || el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+
+  // Rectangles (viewport CSS px, even off screen) of text that matches a sensitive pattern, and of filled-in fields.
+  function scanSensitive() {
+    const rects = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node && rects.length < 600; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      const text = node.nodeValue;
+      if (!parent || text.length < 6 || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(parent.tagName) || !visible(parent)) continue;
+      for (const { re, group, test } of SENSITIVE) {
+        re.lastIndex = 0;
+        for (let found = re.exec(text); found; found = re.exec(text)) {
+          if (test && !test(found[0])) continue;
+          let start = found.index;
+          let length = found[0].length;
+          if (group) {
+            start = found.index + found[0].lastIndexOf(found[group]);
+            length = found[group].length;
+          }
+          const range = document.createRange();
+          range.setStart(node, start);
+          range.setEnd(node, start + length);
+          for (const r of range.getClientRects()) {
+            if (r.width >= 2 && r.height >= 2) rects.push({ x: r.left, y: r.top, width: r.width, height: r.height });
+          }
+        }
+      }
+    }
+    for (const field of document.querySelectorAll("input, textarea")) {
+      if (!field.value || !visible(field)) continue;
+      const hit = field.type === "password" || SENSITIVE.some(({ re, test }) => {
+        re.lastIndex = 0;
+        const found = re.exec(field.value);
+        return found && (!test || test(found[0]));
+      });
+      const r = field.getBoundingClientRect();
+      if (hit && r.width >= 2 && r.height >= 2) rects.push({ x: r.left, y: r.top, width: r.width, height: r.height });
+    }
+    return rects;
+  }
+
+  const intersect = (a, b) => {
+    const x = Math.max(a.x, b.x);
+    const y = Math.max(a.y, b.y);
+    const width = Math.min(a.x + a.width, b.x + b.width) - x;
+    const height = Math.min(a.y + a.height, b.y + b.height) - y;
+    return width >= 1 && height >= 1 ? { x, y, width, height } : null;
+  };
+
+  // Marks what will be blurred on top of the frozen picture.
+  function showRedactions() {
+    redactLayer.replaceChildren();
+    const view = { x: 0, y: 0, width: innerWidth, height: innerHeight };
+    redactions = redactions.map(r => intersect(r, view)).filter(Boolean);
+    for (const r of redactions) {
+      const mark = make("div", "redact", redactLayer);
+      Object.assign(mark.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` });
+    }
+  }
+
+  const withRedactionNote = text => redactOn ? `${redactions.length ? t.redacted(redactions.length) : t.redactNone} ${text}` : text;
+
+  // Replaces the area with a coarse mosaic taken from the original pixels.
+  function mosaic(g, bitmap, source, target) {
+    const block = Math.max(5, Math.min(16, Math.round(target.height / 2.2)));
+    const cols = Math.max(1, Math.ceil(target.width / block));
+    const rows = Math.max(1, Math.ceil(target.height / block));
+    const small = document.createElement("canvas");
+    small.width = cols;
+    small.height = rows;
+    const smallContext = small.getContext("2d");
+    smallContext.imageSmoothingQuality = "high";
+    smallContext.drawImage(bitmap, source.x, source.y, source.width, source.height, 0, 0, cols, rows);
+    g.save();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(small, 0, 0, cols, rows, target.x, target.y, target.width, target.height);
+    g.restore();
+  }
+
+  // Redactions inside `area` (viewport CSS px) as rectangles of the exported picture, in its pixels.
+  function redactionsWithin(area) {
+    const sx = scaleX();
+    const sy = scaleY();
+    return redactions.map(r => intersect(r, area)).filter(Boolean).map(r => ({
+      x: Math.round((r.x - area.x) * sx), y: Math.round((r.y - area.y) * sy),
+      width: Math.max(1, Math.round(r.width * sx)), height: Math.max(1, Math.round(r.height * sy))
+    }));
   }
 
   // Waits out the capture timer while the page stays usable. Resolves false when cancelled.
@@ -372,7 +660,7 @@ export function startScreenshotCapture(editorUrl, language) {
       await freeze(painted === true);
       elements = snapshotElements();
       pickStack.length = 0;
-      report(t.elementHint, true);
+      report(withRedactionNote(t.elementHint), true);
     } catch {
       report(t.captureError);
     } finally {
@@ -407,16 +695,28 @@ export function startScreenshotCapture(editorUrl, language) {
   const scaleX = () => frozen.bitmap.width / innerWidth;
   const scaleY = () => frozen.bitmap.height / innerHeight;
 
-  function selectionBlob(type = "image/png", quality) {
+  // bake=false leaves sensitive text readable so the editor can offer the blur as removable annotations.
+  function selectionBlob(type = "image/png", quality, bake = true) {
     const sx = scaleX();
     const sy = scaleY();
     const out = document.createElement("canvas");
     out.width = Math.max(1, Math.round(selection.width * sx));
     out.height = Math.max(1, Math.round(selection.height * sy));
-    out.getContext("2d").drawImage(
+    const g = out.getContext("2d");
+    g.drawImage(
       frozen.bitmap, selection.x * sx, selection.y * sy, selection.width * sx, selection.height * sy,
       0, 0, out.width, out.height
     );
+    if (bake) {
+      for (const r of redactions) {
+        const hit = intersect(r, selection);
+        if (hit) {
+          mosaic(g, frozen.bitmap,
+            { x: hit.x * sx, y: hit.y * sy, width: hit.width * sx, height: hit.height * sy },
+            { x: (hit.x - selection.x) * sx, y: (hit.y - selection.y) * sy, width: hit.width * sx, height: hit.height * sy });
+        }
+      }
+    }
     return new Promise((resolve, reject) => out.toBlob(blob => blob ? resolve(blob) : reject(new Error()), type, quality));
   }
 
@@ -566,7 +866,7 @@ export function startScreenshotCapture(editorUrl, language) {
 
   markupButton.addEventListener("click", async () => {
     try {
-      openEditor(await blobToDataUrl(await selectionBlob()));
+      openEditor(await blobToDataUrl(await selectionBlob("image/png", undefined, false)), undefined, redactionsWithin(selection));
     } catch {
       report(t.saveError);
     }
@@ -594,7 +894,7 @@ export function startScreenshotCapture(editorUrl, language) {
       // The page is frozen behind the overlay, so reuse that capture instead of a slow second one,
       // unless a timer was used: then the page has changed on purpose and needs a fresh capture.
       if (!frozen || Number(timerSelect.value)) await freeze();
-      openEditor(frozen.src);
+      openEditor(frozen.src, undefined, redactionsWithin({ x: 0, y: 0, width: innerWidth, height: innerHeight }));
     } catch {
       report(t.captureError);
     } finally {
@@ -610,7 +910,7 @@ export function startScreenshotCapture(editorUrl, language) {
     try {
       const result = await captureFullPage();
       if (result) {
-        openEditor(result.image, result.truncated ? "truncated" : undefined);
+        openEditor(result.image, result.truncated ? "truncated" : undefined, result.redactions);
       } else {
         setMode("area");
         report(t.cancelled);
@@ -683,6 +983,10 @@ export function startScreenshotCapture(editorUrl, language) {
       area.width = Math.min(area.width, innerWidth - area.x);
       area.height = Math.min(area.height, innerHeight - area.y);
       const viewport = area.height;
+      // Sensitive text in page coordinates, measured before the page is scrolled.
+      const pageRedactions = (redactOn ? scanSensitive() : []).map(r => ({
+        x: r.x - area.x, y: r.y - area.y + original.y, width: r.width, height: r.height
+      }));
       let canvas;
       let ctx;
       let ratio;
@@ -725,7 +1029,12 @@ export function startScreenshotCapture(editorUrl, language) {
       const image = await new Promise((resolve, reject) => {
         canvas.toBlob(blob => blob ? resolve(blobToDataUrl(blob)) : reject(new Error()), "image/png");
       });
-      return { image, truncated: total < fullHeight };
+      const bounds = { x: 0, y: 0, width: area.width, height: total };
+      const found = pageRedactions.map(r => intersect(r, bounds)).filter(Boolean).map(r => ({
+        x: Math.round(r.x * ratio), y: Math.round(r.y * ratio),
+        width: Math.max(1, Math.round(r.width * ratio)), height: Math.max(1, Math.round(r.height * ratio))
+      }));
+      return { image, truncated: total < fullHeight, redactions: found };
     } finally {
       hidden.forEach(([el, value]) => { el.style.visibility = value; });
       scroller?.removeAttribute("data-dev-workbench-scroll");
@@ -746,7 +1055,7 @@ export function startScreenshotCapture(editorUrl, language) {
   cancelButton.addEventListener("click", () => { cancelled = true; });
   root.addEventListener("wheel", event => { if (capturing) event.preventDefault(); }, { passive: false });
 
-  function openEditor(image, notice) {
+  function openEditor(image, notice, redactionRects = []) {
     if (editor) return;
     const editorHost = document.createElement("div");
     const editorShadow = editorHost.attachShadow({ mode: "closed" });
@@ -774,7 +1083,8 @@ export function startScreenshotCapture(editorUrl, language) {
       if (event.data?.type === "dev-workbench-screenshot-ready" && !sent) {
         // The page address (no query or fragment) is used for the browser frame and the file name.
         frame.contentWindow.postMessage({
-          type: "dev-workbench-screenshot-image", image, language, notice, pageUrl: location.origin + location.pathname
+          type: "dev-workbench-screenshot-image", image, language, notice, pageUrl: location.origin + location.pathname,
+          env: collectEnv(), redactions: redactionRects
         }, editorOrigin);
         sent = true;
         clearTimeout(timeout);
@@ -803,7 +1113,7 @@ export function startScreenshotCapture(editorUrl, language) {
       event.stopPropagation();
       // While a capture is running or timed, Esc only cancels it; choosing an element is left the same way.
       if (capturing || timing) cancelled = true;
-      else if (pickMode) {
+      else if (pickMode || deviceRoot) {
         setMode("area");
         report(t.hint);
       } else close();
@@ -829,6 +1139,8 @@ export function startScreenshotCapture(editorUrl, language) {
 
   function close() {
     cancelled = true;
+    stopDevice();
+    window.removeEventListener("resize", layoutDevice);
     clearTimeout(statusTimer);
     window.removeEventListener("keydown", onKey, true);
     editor?.close();

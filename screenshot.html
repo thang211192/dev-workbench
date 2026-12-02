@@ -55,12 +55,13 @@
             <select id="size" data-label="size"><option value="0"></option><option value="1" selected></option><option value="2"></option><option value="3"></option></select>
           </div>
           <button type="button" id="beautify" aria-pressed="false" data-label="beautify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z"/></svg></button>
+          <button type="button" id="share" aria-pressed="false" data-label="share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.500"/><circle cx="17" cy="6" r="2.500"/><circle cx="17" cy="18" r="2.500"/><path d="m8.200 10.800 6.600-3.600M8.200 13.200l6.600 3.600"/></svg></button>
           <button type="button" id="undo" data-label="undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-4 4 4 4m-4-4h10a5 5 0 0 1 0 10h-3"/></svg></button>
           <button type="button" id="redo" data-label="redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6 4 4-4 4m4-4H10a5 5 0 0 0 0 10h3"/></svg></button>
           <button type="button" id="delete" data-label="delete" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg></button>
           <button type="button" id="copy-image" class="primary" data-label="copyImage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 15H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v3"/><rect x="8" y="8" width="12" height="12" rx="1"/></svg></button>
           <button type="button" id="save" data-label="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></svg></button>
-          <select id="format" data-label="format"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select>
+          <select id="format" data-label="format"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option><option value="image/svg+xml">SVG</option></select>
           <select id="quality" data-label="quality" hidden><option value="1">100%</option><option value="0.92" selected>92%</option><option value="0.8">80%</option><option value="0.6">60%</option></select>
         </div>
         <div class="toolbar" id="beautify-tools" hidden>
@@ -72,6 +73,16 @@
           <label class="check"><input type="checkbox" id="fx-round" checked><span data-text="fxRound"></span></label>
           <label class="check"><input type="checkbox" id="fx-border"><span data-text="fxBorder"></span></label>
           <label class="check"><input type="checkbox" id="fx-browser" disabled><span data-text="fxBrowser"></span></label>
+          <label class="check"><input type="checkbox" id="fx-env" disabled><span data-text="fxEnv"></span></label>
+        </div>
+        <div class="toolbar" id="share-tools" hidden>
+          <label class="field"><span data-text="shareNotes"></span>
+            <select id="notes-format" data-label="notesFormat"><option value="markdown"></option><option value="jira"></option><option value="text"></option></select></label>
+          <button type="button" id="copy-notes" data-label="copyNotes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="1.500"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></button>
+          <label class="field"><span data-text="shareEmbed"></span>
+            <select id="embed-format" data-label="embedFormat"><option value="data"></option><option value="markdown"></option><option value="html"></option></select></label>
+          <button type="button" id="copy-embed" data-label="copyEmbed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 5l-4 14"/></svg></button>
+          <button type="button" id="combine-open" class="text-button" data-label="combineTip"><span data-text="combine"></span></button>
         </div>
         <div id="canvas-box">
           <div id="canvas-frame">
@@ -80,6 +91,7 @@
               <canvas id="image" aria-labelledby="hint"></canvas>
               <input id="text-value" data-label="textEntry" maxlength="300" autocomplete="off" hidden>
             </div>
+            <div id="env-bar" hidden></div>
           </div>
         </div>
       </div>
@@ -89,7 +101,13 @@
         <h2 id="history-title" data-text="historyTitle"></h2>
         <button type="button" id="history-close" data-label="historyClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
-      <label class="check"><input type="checkbox" id="history-keep" checked><span data-text="historyKeep"></span></label>
+      <div id="combine-options" hidden>
+        <label class="field"><span data-text="combineLayout"></span>
+          <select id="combine-layout"><option value="side"></option><option value="stack"></option></select></label>
+        <label class="check"><input type="checkbox" id="combine-labels" checked><span data-text="combineLabels"></span></label>
+        <label class="check"><input type="checkbox" id="combine-swap"><span data-text="combineSwap"></span></label>
+      </div>
+      <label class="check" id="history-keep-row"><input type="checkbox" id="history-keep" checked><span data-text="historyKeep"></span></label>
       <p id="history-empty" data-text="historyEmpty" hidden></p>
       <ul id="history-list"></ul>
       <button type="button" id="history-clear" class="text-button" data-text="historyClear" disabled></button>

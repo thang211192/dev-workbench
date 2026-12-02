@@ -2,6 +2,23 @@ const messages = {
   vi: {
     title: "Chụp màn hình",
     select: "Chọn và chỉnh sửa", selectHint: "Bấm vào một chú thích để chọn. Kéo để di chuyển, kéo ô vuông để đổi kích thước, nhấn Delete để xóa. Bấm đúp vào chữ để sửa.",
+    share: "Chia sẻ: ghi chú kỹ thuật, mã nhúng, ghép ảnh",
+    shareNotes: "Ghi chú", notesFormat: "Định dạng ghi chú", notes0: "Markdown (GitHub, GitLab)", notes1: "Jira", notes2: "Văn bản",
+    copyNotes: "Sao chép ghi chú kỹ thuật để dán vào issue",
+    notesCopied: "Đã sao chép ghi chú. Dán ảnh riêng bằng Ctrl+V.", notesError: "Không sao chép được ghi chú.",
+    notesTitle: "Mô tả lỗi", notesSteps: "Các bước tái hiện", notesExpected: "Kết quả mong đợi", notesActual: "Kết quả thực tế",
+    notesEnv: "Môi trường", notesShot: "Ảnh chụp màn hình", notesPaste: "(dán ảnh bằng Ctrl+V)",
+    envUrl: "URL", envTime: "Thời gian", envBrowser: "Trình duyệt", envViewport: "Cửa sổ", envLanguage: "Ngôn ngữ",
+    shareEmbed: "Mã nhúng", embedFormat: "Định dạng mã nhúng", embed0: "Data URL", embed1: "Markdown", embed2: "HTML",
+    copyEmbed: "Sao chép mã nhúng Base64",
+    embedCopied: kb => `Đã sao chép mã nhúng (${kb} KB).`,
+    embedBig: kb => `Mã nhúng dài ${kb} KB, khá lớn: một số trang hoặc email có thể từ chối. Thử JPEG hoặc WebP với chất lượng thấp hơn.`,
+    embedError: "Không tạo được mã nhúng.",
+    combine: "Ghép ảnh", combineTip: "Ghép với một ảnh chụp trước để so sánh trước/sau", combineTitle: "Chọn ảnh để ghép",
+    combineLayout: "Cách ghép", combine0: "Cạnh nhau", combine1: "Trên – dưới", combineLabels: "Gắn nhãn Trước / Sau", combineSwap: "Đảo thứ tự",
+    combineBefore: "Trước", combineAfter: "Sau", combineEmpty: "Cần ít nhất một ảnh chụp khác trong lịch sử để ghép.",
+    fxEnv: "Thông tin môi trường",
+    redacted: n => `Đã tự che ${n} vùng nhạy cảm. Hoàn tác để bỏ, hoặc chọn từng vùng rồi xóa.`,
     magnifier: "Kính lúp", magnifierHint: "Kéo để tạo kính lúp phóng to 2× vùng ảnh bên dưới.",
     beautify: "Làm đẹp ảnh: nền, bóng, viền, khung trình duyệt",
     bgLabel: "Nền", bg0: "Không", bg1: "Tím hồng", bg2: "Xanh biển", bg3: "Cam đỏ", bg4: "Xám tối", bg5: "Sáng",
@@ -38,6 +55,23 @@ const messages = {
   en: {
     title: "Screenshot",
     select: "Select and edit", selectHint: "Click an annotation to select it. Drag to move, drag a square handle to resize, press Delete to remove. Double-click text to edit it.",
+    share: "Share: technical notes, embed code, combine images",
+    shareNotes: "Notes", notesFormat: "Notes format", notes0: "Markdown (GitHub, GitLab)", notes1: "Jira", notes2: "Plain text",
+    copyNotes: "Copy technical notes to paste into an issue",
+    notesCopied: "Notes copied. Paste the image separately with Ctrl+V.", notesError: "Could not copy the notes.",
+    notesTitle: "Description", notesSteps: "Steps to reproduce", notesExpected: "Expected result", notesActual: "Actual result",
+    notesEnv: "Environment", notesShot: "Screenshot", notesPaste: "(paste the image with Ctrl+V)",
+    envUrl: "URL", envTime: "Time", envBrowser: "Browser", envViewport: "Window", envLanguage: "Language",
+    shareEmbed: "Embed", embedFormat: "Embed code format", embed0: "Data URL", embed1: "Markdown", embed2: "HTML",
+    copyEmbed: "Copy Base64 embed code",
+    embedCopied: kb => `Embed code copied (${kb} KB).`,
+    embedBig: kb => `The embed code is ${kb} KB, which is large: some sites or emails may reject it. Try JPEG or WebP at a lower quality.`,
+    embedError: "Could not create the embed code.",
+    combine: "Combine", combineTip: "Combine with an earlier capture for a before/after comparison", combineTitle: "Choose an image to combine",
+    combineLayout: "Layout", combine0: "Side by side", combine1: "Top and bottom", combineLabels: "Label Before / After", combineSwap: "Swap order",
+    combineBefore: "Before", combineAfter: "After", combineEmpty: "You need at least one other capture in the history to combine.",
+    fxEnv: "Environment details",
+    redacted: n => `${n} sensitive area${n === 1 ? "" : "s"} blurred automatically. Undo to remove them, or select one and delete it.`,
     magnifier: "Magnifier", magnifierHint: "Drag to add a magnifier that zooms the image underneath 2×.",
     beautify: "Beautify: background, shadow, border, browser frame",
     bgLabel: "Background", bg0: "None", bg1: "Purple pink", bg2: "Ocean", bg3: "Sunset", bg4: "Dark slate", bg5: "Light",
@@ -83,11 +117,12 @@ const BOX_KINDS = ["rect", "circle", "oval", "magnifier", "highlight", "blur"];
 const FRAME_KINDS = ["rect", "circle", "oval"];
 const LINE_KINDS = ["arrow", "line"];
 const HISTORY_LIMIT = 100;
-const EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/svg+xml": "svg" };
 // Presentation options applied around the image when sharing (preview in CSS, export in compose()).
 const BACKGROUNDS = [null, ["#7c3aed", "#ec4899"], ["#06b6d4", "#3b82f6"], ["#f59e0b", "#ef4444"], ["#111827", "#475569"], ["#f8fafc", "#cbd5e1"]];
 const PADS = [24, 48, 80]; // CSS pixels around the image
 const BAR_HEIGHT = 36; // CSS pixels of the browser frame's address bar
+const ENV_HEIGHT = 28; // CSS pixels of the environment details strip
 const RECENT_LIMIT = 10;
 
 let copy = messages.vi;
@@ -115,7 +150,11 @@ let feedbackTimer;
 let mode = "arrow";
 const frameFlags = { fill: false, rounded: false, dashed: false };
 let saveFormat = { type: "image/png", quality: .92 };
-const look = { on: false, bg: 1, pad: 1, shadow: true, round: true, border: false, browser: false };
+const look = { on: false, bg: 1, pad: 1, shadow: true, round: true, border: false, browser: false, env: false };
+let shareOpen = false;
+let env = null; // browser and page details sent with the capture
+let historyMode = "open"; // what a click on a recent capture does: "open" it or "combine" with it
+let lastExport = { width: 0, height: 0 };
 let pageUrl = ""; // address of the captured page, for the browser frame and file names
 let currentId = null; // entry of the recent captures list that edits are saved to
 let persistTimer;
@@ -941,6 +980,110 @@ function fileName(extension) {
   return `${host.replace(/[^a-z0-9.-]/gi, "-")}-${day}-${time}.${extension}`;
 }
 
+function dateLabel(time, minutesEast) {
+  const shifted = new Date(time + minutesEast * 60000);
+  const day = `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`;
+  return { day, clock: `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}:${pad2(shifted.getUTCSeconds())}` };
+}
+
+function zoneLabel(minutesEast) {
+  const sign = minutesEast < 0 ? "-" : "+";
+  const total = Math.abs(minutesEast);
+  return `UTC${sign}${Math.floor(total / 60)}${total % 60 ? ":" + pad2(total % 60) : ""}`;
+}
+
+// One line of page and browser details, drawn under the image when asked.
+function envLine() {
+  if (!env) return "";
+  let page = env.url ?? pageUrl;
+  try {
+    const url = new URL(page);
+    page = url.host + (url.pathname === "/" ? "" : url.pathname);
+  } catch {
+    // Show the text as it is.
+  }
+  const when = dateLabel(env.time, env.timezone);
+  return [page, env.viewport ? `${env.viewport[0]}×${env.viewport[1]} @${env.dpr}x` : "", env.browser, env.os, `${when.day} ${when.clock.slice(0, 5)}`]
+    .filter(Boolean).join(" · ");
+}
+
+// Bug report text with the environment filled in, ready for an issue tracker.
+function buildNotes(format) {
+  const details = env ?? { url: pageUrl, time: Date.now(), timezone: -new Date().getTimezoneOffset() };
+  const when = dateLabel(details.time, details.timezone);
+  const rows = [
+    [copy.envUrl, details.url ?? pageUrl],
+    [copy.envTime, `${when.day} ${when.clock} (${zoneLabel(details.timezone)})`],
+    details.browser && [copy.envBrowser, [details.browser, details.os].filter(Boolean).join(" · ")],
+    details.viewport && [copy.envViewport, `${details.viewport[0]}×${details.viewport[1]} px, @${details.dpr}x`],
+    details.language && [copy.envLanguage, details.language]
+  ].filter(row => row && row[1]);
+  const steps = Math.max(2, annotations.filter(item => item.kind === "step").length);
+  const numbered = marker => Array.from({ length: steps }, (_, index) => `${marker === "#" ? "#" : `${index + 1}.`} `).join("\n");
+  if (format === "jira") {
+    return [
+      `h3. ${copy.notesTitle}`, "", `h3. ${copy.notesSteps}`, numbered("#"), "", `h3. ${copy.notesExpected}`, "", `h3. ${copy.notesActual}`, "",
+      `h3. ${copy.notesEnv}`, ...rows.map(([name, value]) => `* *${name}:* ${value}`), "", `h3. ${copy.notesShot}`, copy.notesPaste, ""
+    ].join("\n");
+  }
+  if (format === "text") {
+    return [
+      `${copy.notesTitle}:`, "", `${copy.notesSteps}:`, numbered("1"), "", `${copy.notesExpected}:`, "", `${copy.notesActual}:`, "",
+      `${copy.notesEnv}:`, ...rows.map(([name, value]) => `- ${name}: ${value}`), "", `${copy.notesShot}: ${copy.notesPaste}`, ""
+    ].join("\n");
+  }
+  return [
+    `### ${copy.notesTitle}`, "", `### ${copy.notesSteps}`, numbered("1"), "", `### ${copy.notesExpected}`, "", `### ${copy.notesActual}`, "",
+    `### ${copy.notesEnv}`, ...rows.map(([name, value]) => `- **${name}:** ${value}`), "", `### ${copy.notesShot}`, copy.notesPaste, ""
+  ].join("\n");
+}
+
+async function writeText(text) {
+  if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+  else await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }) })]);
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+// An SVG that only wraps the picture: it opens anywhere an image does, but it is not a vector drawing.
+function svgWrapper(dataUrl, width, height) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`
+    + `<image width="${width}" height="${height}" href="${dataUrl}" xlink:href="${dataUrl}"/></svg>\n`;
+}
+
+get("copy-notes").addEventListener("click", async () => {
+  try {
+    await writeText(buildNotes(get("notes-format").value));
+    report(copy.notesCopied);
+  } catch {
+    report(copy.notesError);
+  }
+});
+
+get("copy-embed").addEventListener("click", async () => {
+  try {
+    // SVG would only wrap a PNG here, so the embed code uses the PNG itself.
+    const type = saveFormat.type === "image/svg+xml" ? "image/png" : saveFormat.type;
+    const url = await blobToDataUrl(await renderImage(type, type === "image/png" ? undefined : saveFormat.quality));
+    const format = get("embed-format").value;
+    const alt = copy.title;
+    const text = format === "markdown" ? `![${alt}](${url})`
+      : format === "html" ? `<img src="${url}" alt="${alt}" width="${lastExport.width}" height="${lastExport.height}">` : url;
+    await writeText(text);
+    const kb = Math.round(text.length / 1024);
+    report(kb > 1024 ? copy.embedBig(kb) : copy.embedCopied(kb));
+  } catch {
+    report(copy.embedError);
+  }
+});
+
 function roundedPath(g, x, y, width, height, radius) {
   g.beginPath();
   if (radius > 0) g.roundRect(x, y, width, height, Math.min(radius, width / 2, height / 2));
@@ -963,8 +1106,9 @@ function compose(type) {
   const k = canvas.width / canvas.getBoundingClientRect().width;
   const margin = Math.round(PADS[look.pad] * k);
   const bar = look.browser && pageUrl ? Math.round(BAR_HEIGHT * k) : 0;
+  const strip = look.env && env ? Math.round(ENV_HEIGHT * k) : 0;
   const width = canvas.width;
-  const height = canvas.height + bar;
+  const height = canvas.height + bar + strip;
   const out = document.createElement("canvas");
   out.width = width + margin * 2;
   out.height = height + margin * 2;
@@ -1017,6 +1161,16 @@ function compose(type) {
     g.fillText(text, left + 12 * k, margin + bar / 2 + k * .5);
   }
   g.drawImage(canvas, margin, margin + bar);
+  if (strip) {
+    g.fillStyle = "#f1f3f4";
+    g.fillRect(margin, margin + bar + canvas.height, width, strip);
+    g.fillStyle = "#5f6368";
+    g.font = `${12 * k}px "Segoe UI", sans-serif`;
+    g.textBaseline = "middle";
+    let text = envLine();
+    while (text.length > 1 && g.measureText(text).width > width - 24 * k) text = text.slice(0, -2) + "…";
+    g.fillText(text, margin + 12 * k, margin + bar + canvas.height + strip / 2 + k * .5);
+  }
   g.restore();
   if (look.border) {
     g.strokeStyle = "rgba(0, 0, 0, .2)";
@@ -1042,9 +1196,16 @@ function applyLook() {
   get("browser-bar").hidden = !bar;
   get("browser-url").textContent = displayUrl();
   get("fx-browser").disabled = !pageUrl;
+  get("fx-env").disabled = !env;
+  const strip = look.on && look.env && env;
+  get("env-bar").hidden = !strip;
+  get("env-bar").textContent = strip ? envLine() : "";
+  box.style.setProperty("--env", strip ? `${ENV_HEIGHT}px` : "0px");
+  get("share-tools").hidden = !shareOpen;
+  get("share").setAttribute("aria-pressed", String(shareOpen));
   get("beautify-tools").hidden = !look.on;
   get("beautify").setAttribute("aria-pressed", String(look.on));
-  get("stage").style.setProperty("--tools", look.on ? "72px" : "36px");
+  get("stage").style.setProperty("--tools", `${36 * (1 + (look.on ? 1 : 0) + (shareOpen ? 1 : 0))}px`);
 }
 
 function readLook() {
@@ -1054,16 +1215,22 @@ function readLook() {
   look.round = get("fx-round").checked;
   look.border = get("fx-border").checked;
   look.browser = get("fx-browser").checked && Boolean(pageUrl);
+  look.env = get("fx-env").checked && Boolean(env);
   applyLook();
 }
 
+get("share").addEventListener("click", event => {
+  shareOpen = !shareOpen;
+  if (event.detail) event.currentTarget.blur();
+  applyLook();
+});
 get("beautify").addEventListener("click", event => {
   look.on = !look.on;
   if (event.detail) event.currentTarget.blur();
   applyLook();
 });
 ["bg-style", "bg-pad"].forEach(id => get(id).addEventListener("change", readLook));
-["fx-shadow", "fx-round", "fx-border", "fx-browser"].forEach(id => get(id).addEventListener("change", readLook));
+["fx-shadow", "fx-round", "fx-border", "fx-browser", "fx-env"].forEach(id => get(id).addEventListener("change", readLook));
 
 function renderImage(type = "image/png", quality) {
   finishText();
@@ -1071,6 +1238,7 @@ function renderImage(type = "image/png", quality) {
   redraw(false);
   // toBlob copies the bitmap when called, so the selection can be drawn again right after.
   const source = compose(type);
+  lastExport = { width: source.width, height: source.height };
   const blob = new Promise((resolve, reject) => {
     source.toBlob(result => result ? resolve(result) : reject(new Error()), type, quality);
   });
@@ -1091,7 +1259,13 @@ async function copyImage() {
 
 async function saveImage() {
   try {
-    const blob = await renderImage(saveFormat.type, saveFormat.type === "image/png" ? undefined : saveFormat.quality);
+    let blob;
+    if (saveFormat.type === "image/svg+xml") {
+      const png = await renderImage("image/png");
+      blob = new Blob([svgWrapper(await blobToDataUrl(png), lastExport.width, lastExport.height)], { type: "image/svg+xml" });
+    } else {
+      blob = await renderImage(saveFormat.type, saveFormat.type === "image/png" ? undefined : saveFormat.quality);
+    }
     // Browsers fall back to PNG for formats they cannot encode.
     const extension = EXTENSIONS[blob.type] ?? "png";
     const url = URL.createObjectURL(blob);
@@ -1113,7 +1287,7 @@ const preferences = storage;
 function syncSaveControls() {
   get("format").value = saveFormat.type;
   get("quality").value = String(saveFormat.quality);
-  get("quality").hidden = saveFormat.type === "image/png";
+  get("quality").hidden = saveFormat.type === "image/png" || saveFormat.type === "image/svg+xml";
 }
 function persistSaveFormat() {
   saveFormat = { type: get("format").value, quality: Number(get("quality").value) };
@@ -1158,7 +1332,7 @@ async function recordCapture(dataUrl) {
     await storage.set({ [recentKey(id)]: dataUrl });
     const entry = {
       id, time: Date.now(), url: pageUrl, width: image.width, height: image.height,
-      thumb: await thumbnail(image), region: { ...region }, items: []
+      thumb: await thumbnail(image), region: { ...region }, items: [], env
     };
     const index = [entry, ...await readIndex()];
     const dropped = index.splice(RECENT_LIMIT);
@@ -1202,18 +1376,107 @@ async function openRecent(id) {
   await flushPersist();
   image = await createImageBitmap(await (await fetch(data)).blob());
   pageUrl = entry.url ?? "";
+  env = entry.env ?? null;
   currentId = id;
   showImage(entry.region, entry.items);
   setHistoryPanel(false);
+}
+
+// Draws a stored capture, with its crop and annotations, onto a new canvas without disturbing the open one.
+async function renderEntry(entry, data) {
+  const saved = { image, region, items: structuredClone(annotations), width: canvas.width, height: canvas.height, crop: cropBox };
+  try {
+    image = await createImageBitmap(await (await fetch(data)).blob());
+    region = { ...entry.region };
+    canvas.width = region.width;
+    canvas.height = region.height;
+    annotations.splice(0, annotations.length, ...structuredClone(entry.items));
+    cropBox = null;
+    redraw(false);
+    const copyCanvas = document.createElement("canvas");
+    copyCanvas.width = canvas.width;
+    copyCanvas.height = canvas.height;
+    copyCanvas.getContext("2d").drawImage(canvas, 0, 0);
+    return copyCanvas;
+  } finally {
+    image = saved.image;
+    region = saved.region;
+    canvas.width = saved.width;
+    canvas.height = saved.height;
+    annotations.splice(0, annotations.length, ...saved.items);
+    cropBox = saved.crop;
+    redraw();
+  }
+}
+
+// Two pictures in one, with optional Before / After labels.
+function composePair(first, second, layout, labels) {
+  const gap = 24;
+  const side = layout === "side";
+  const common = side ? Math.min(first.height, second.height) : Math.min(first.width, second.width);
+  const fit = picture => side
+    ? { width: Math.round(picture.width * common / picture.height), height: common }
+    : { width: common, height: Math.round(picture.height * common / picture.width) };
+  const a = fit(first);
+  const b = fit(second);
+  const out = document.createElement("canvas");
+  out.width = side ? a.width + gap + b.width : common;
+  out.height = side ? common : a.height + gap + b.height;
+  const g = out.getContext("2d");
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, out.width, out.height);
+  const placed = [[first, a, 0, 0, copy.combineBefore], [second, b, side ? a.width + gap : 0, side ? 0 : a.height + gap, copy.combineAfter]];
+  const fontSize = Math.max(14, Math.round(Math.min(out.width, out.height) * .03));
+  for (const [picture, size, x, y, label] of placed) {
+    g.drawImage(picture, x, y, size.width, size.height);
+    if (!labels) continue;
+    g.font = `600 ${fontSize}px "Segoe UI", sans-serif`;
+    g.textBaseline = "middle";
+    const chipHeight = fontSize * 1.8;
+    const chipWidth = g.measureText(label).width + fontSize * 1.2;
+    g.fillStyle = "rgba(17, 24, 39, .85)";
+    roundedPath(g, x + fontSize * .6, y + fontSize * .6, chipWidth, chipHeight, chipHeight / 2);
+    g.fill();
+    g.fillStyle = "#fff";
+    g.fillText(label, x + fontSize * 1.2, y + fontSize * .6 + chipHeight / 2 + 1);
+  }
+  return out;
+}
+
+// The chosen older capture is "Before"; the one open now is "After" (or the other way round when swapped).
+async function combineWith(id) {
+  try {
+    const entry = (await readIndex()).find(item => item.id === id);
+    const data = (await storage.get(recentKey(id)))[recentKey(id)];
+    if (!entry || typeof data !== "string" || !data.startsWith("data:image/png;base64,")) throw new Error();
+    finishText();
+    redraw(false);
+    const current = document.createElement("canvas");
+    current.width = canvas.width;
+    current.height = canvas.height;
+    current.getContext("2d").drawImage(canvas, 0, 0);
+    redraw();
+    await flushPersist();
+    const other = await renderEntry(entry, data);
+    const [first, second] = get("combine-swap").checked ? [current, other] : [other, current];
+    const merged = composePair(first, second, get("combine-layout").value, get("combine-labels").checked);
+    setHistoryPanel(false);
+    await openCapture(merged.toDataURL("image/png"));
+  } catch {
+    report(copy.loadError);
+  }
 }
 
 async function renderRecent() {
   const list = get("history-list");
   list.replaceChildren();
   const entries = storage ? await readIndex() : [];
-  get("history-empty").hidden = entries.length > 0;
+  const shown = historyMode === "combine" ? entries.filter(entry => entry.id !== currentId) : entries;
+  get("history-empty").hidden = shown.length > 0;
+  get("history-empty").textContent = historyMode === "combine" ? copy.combineEmpty : copy.historyEmpty;
   get("history-clear").disabled = entries.length === 0;
   for (const entry of entries) {
+    if (historyMode === "combine" && entry.id === currentId) continue;
     const item = document.createElement("li");
     const open = document.createElement("button");
     open.type = "button";
@@ -1230,7 +1493,7 @@ async function renderRecent() {
     }
     label.textContent = `${host} · ${new Date(entry.time).toLocaleString(document.documentElement.lang)} · ${entry.width}×${entry.height}`;
     open.append(thumb, label);
-    open.addEventListener("click", () => openRecent(entry.id));
+    open.addEventListener("click", () => (historyMode === "combine" ? combineWith(entry.id) : openRecent(entry.id)));
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "recent-delete";
@@ -1248,14 +1511,22 @@ async function renderRecent() {
   }
 }
 
-function setHistoryPanel(open) {
+function setHistoryPanel(open, mode = "open") {
+  historyMode = mode;
   get("history-panel").hidden = !open;
   get("open-history").setAttribute("aria-expanded", String(open));
+  get("history-title").textContent = mode === "combine" ? copy.combineTitle : copy.historyTitle;
+  get("combine-options").hidden = mode !== "combine";
+  get("history-keep-row").hidden = mode === "combine";
   if (open) {
     renderRecent();
-    hint.textContent = copy.historyHint;
+    hint.textContent = mode === "combine" ? copy.combineTitle : copy.historyHint;
   }
 }
+
+get("combine-open").addEventListener("click", () => {
+  if (image) setHistoryPanel(true, "combine");
+});
 
 get("open-history").addEventListener("click", () => setHistoryPanel(get("history-panel").hidden));
 get("history-close").addEventListener("click", () => setHistoryPanel(false));
@@ -1281,11 +1552,54 @@ async function loadHistoryPrefs() {
   get("history-keep").checked = historyOn;
 }
 
+// Blur annotations for sensitive text the capture tool found; one history step, so Undo removes them all.
+function applyRedactions(list) {
+  const margin = 2;
+  const items = list.slice(0, 600).map(r => {
+    const x = Math.max(0, r.x - margin);
+    const y = Math.max(0, r.y - margin);
+    const right = Math.min(canvas.width, r.x + r.width + margin);
+    const bottom = Math.min(canvas.height, r.y + r.height + margin);
+    return {
+      kind: "blur", start: { x, y }, end: { x: right, y: bottom },
+      size: Math.max(5, Math.min(16, Math.round(r.height / 2.2)))
+    };
+  }).filter(item => item.end.x - item.start.x >= 2 && item.end.y - item.start.y >= 2);
+  if (!items.length) return 0;
+  annotations.push(...items);
+  commit();
+  redraw();
+  report(copy.redacted(items.length));
+  return items.length;
+}
+
+// Opens a new picture as a fresh capture: shows it, blurs what was marked, and adds it to the recent list.
+async function openCapture(dataUrl, redactionRects = [], notice) {
+  image = await createImageBitmap(await (await fetch(dataUrl)).blob());
+  showImage({ x: 0, y: 0, width: image.width, height: image.height });
+  if (notice === "truncated") report(copy.truncated);
+  const blurred = redactionRects.length ? applyRedactions(redactionRects) : 0;
+  recordCapture(dataUrl).then(() => { if (blurred) flushPersist(); });
+}
+
+const isRect = r => r && ["x", "y", "width", "height"].every(key => Number.isFinite(r[key]));
+const cleanEnv = value => {
+  if (!value || typeof value !== "object") return null;
+  const text = key => (typeof value[key] === "string" ? value[key].slice(0, 300) : "");
+  const number = (key, fallback) => (Number.isFinite(value[key]) ? value[key] : fallback);
+  return {
+    url: text("url"), time: number("time", Date.now()), timezone: number("timezone", 0), browser: text("browser"), os: text("os"),
+    language: text("language"), dpr: number("dpr", 1),
+    viewport: Array.isArray(value.viewport) && value.viewport.length === 2 && value.viewport.every(Number.isFinite) ? value.viewport : null
+  };
+};
+
 // dataUrl is null when the editor is opened only to browse recent captures.
-async function initialize(dataUrl, language, notice, url = "") {
+async function initialize(dataUrl, language, notice, url = "", details = null, redactionRects = []) {
   const lang = language === "en" ? "en" : "vi";
   copy = messages[lang];
   pageUrl = typeof url === "string" ? url : "";
+  env = cleanEnv(details);
   document.documentElement.lang = lang;
   document.title = `${copy.title} · Dev Workbench`;
   document.querySelectorAll("[data-label]").forEach(node => {
@@ -1303,8 +1617,11 @@ async function initialize(dataUrl, language, notice, url = "") {
     get(id).title = `${get(id).title} (${shortcut})`;
     get(id).setAttribute("aria-keyshortcuts", shortcut);
   }
-  [["size", 4], ["text-style", 3], ["bg-style", 6], ["bg-pad", 3]].forEach(([id, count]) => {
-    const key = { size: "size", "text-style": "textStyle", "bg-style": "bg", "bg-pad": "pad" }[id];
+  [["size", 4], ["text-style", 3], ["bg-style", 6], ["bg-pad", 3], ["notes-format", 3], ["embed-format", 3], ["combine-layout", 2]].forEach(([id, count]) => {
+    const key = {
+      size: "size", "text-style": "textStyle", "bg-style": "bg", "bg-pad": "pad",
+      "notes-format": "notes", "embed-format": "embed", "combine-layout": "combine"
+    }[id];
     [...get(id).options].slice(0, count).forEach((option, index) => { option.textContent = copy[key + index]; });
   });
   hint.textContent = copy.loading;
@@ -1315,11 +1632,7 @@ async function initialize(dataUrl, language, notice, url = "") {
     return;
   }
   try {
-    const blob = await (await fetch(dataUrl)).blob();
-    image = await createImageBitmap(blob);
-    showImage({ x: 0, y: 0, width: image.width, height: image.height });
-    if (notice === "truncated") report(copy.truncated);
-    recordCapture(dataUrl);
+    await openCapture(dataUrl, Array.isArray(redactionRects) ? redactionRects.filter(isRect) : [], notice);
   } catch {
     report(copy.loadError);
   }
@@ -1344,12 +1657,12 @@ window.addEventListener("keydown", event => {
 
 window.addEventListener("message", function receive(event) {
   if (event.source !== window.parent || event.data?.type !== "dev-workbench-screenshot-image") return;
-  const { image, language, notice, pageUrl: url } = event.data;
+  const { image, language, notice, pageUrl: url, env: details, redactions: marks } = event.data;
   const browseOnly = notice === "history" && image === null;
   if (!browseOnly && (typeof image !== "string" || !image.startsWith("data:image/png;base64,"))) return;
   window.removeEventListener("message", receive);
   parentOrigin = event.origin;
-  initialize(image, language, notice, url);
+  initialize(image, language, notice, url, details, marks);
 });
 if (window.parent !== window) window.parent.postMessage({ type: "dev-workbench-screenshot-ready" }, "*");
 else report(copy.loadError);

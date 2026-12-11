@@ -30,7 +30,7 @@ Tỉ lệ cắt lấy từ chiều rộng ảnh chụp chia cho `innerWidth`, n�
 ## Chụp toàn trang
 
 - Lớp phủ chuyển sang chế độ làm việc: chỉ còn thanh tiến trình nhỏ ở đáy ("Đang chụp toàn trang: phần 2/6…") kèm nút **Hủy** (Esc cũng chỉ hủy lần chụp, Esc lần hai mới đóng). Lớp phủ chỉ ẩn trong khoảnh khắc chụp mỗi khung. Trang được cuộn từng khung, mỗi khung chụp qua background và ghép trên canvas theo vị trí cuộn thật. Hủy trả lại trang như cũ, không mở trình chỉnh sửa và báo "Đã hủy chụp toàn trang"; lớp phủ vẫn mở ở chế độ chụp vùng. Cuộn chuột trên trang bị chặn trong lúc chụp.
-- Thanh cuộn của trang được ẩn tạm để không lặp lại trong từng khung. Sau khung đầu tiên, các phần tử `fixed`/`sticky` bị ẩn tạm để thanh điều hướng không lặp lại. Khi xong hoặc lỗi, kiểu phần tử, hành vi cuộn và vị trí cuộn ban đầu được khôi phục.
+- Thanh cuộn của trang được ẩn tạm để không lặp lại trong từng khung. Khung đầu tiên giữ thanh điều hướng như khi mở đầu trang. Trước khi chụp từng khung tiếp theo, tiện ích kiểm tra lại vị trí CSS sau khi cuộn và tạm ẩn các phần tử `fixed`/`sticky` mà không đổi bố cục, kể cả menu chỉ chuyển sang cố định khi cuộn và nút lên đầu trang có hiệu ứng mờ dần (ví dụ lapphap.vn). Nếu bắt đầu khi trang đang cuộn dở, tiện ích chờ thêm ở đầu trang để các nút chỉ hiện khi cuộn có thời gian biến mất trước khung đầu tiên. Nếu khung cuối chồng lên khung trước, chỉ phần ảnh mới được ghép. Tỉ lệ ngang và dọc được tính từ kích thước bitmap thực tế để các đường ghép không bị thiếu hàng pixel ở mức thu phóng hoặc tỉ lệ hiển thị lẻ. Khi chụp xong, hủy hoặc gặp lỗi, kiểu phần tử và vị trí cuộn ban đầu được khôi phục.
 - Chrome giới hạn khoảng hai lần chụp mỗi giây nên khoảng cách giữa các khung là khoảng 600 ms. Ảnh bị giới hạn 16.000 pixel chiều cao; trang dài hơn sẽ bị cắt ở mức này và trình chỉnh sửa hiện thông báo "Trang rất dài nên ảnh bị cắt ở 16.000 px" (thông điệp mở trình chỉnh sửa mang trường `notice: "truncated"`). Cần giữ nguyên tab nguồn trong lúc chụp.
 - Trang cuộn trong khung riêng: nếu cửa sổ không cuộn nhưng có một phần tử cuộn dọc chiếm ít nhất 40% khung nhìn, phần tử lớn nhất đó được cuộn và ghép thay cho cửa sổ (thanh cuộn của nó cũng bị ẩn tạm bằng thuộc tính `data-dev-workbench-scroll`, vị trí cuộn được khôi phục). Ảnh chỉ gồm vùng của phần tử đó. Nếu không có phần tử phù hợp, chỉ chụp phần đang nhìn thấy.
 - Kết quả mở trong trình chỉnh sửa để chú thích.
@@ -39,6 +39,8 @@ Tỉ lệ cắt lấy từ chiều rộng ảnh chụp chia cho `innerWidth`, n�
 
 1. Khi iframe báo sẵn sàng, script đối chiếu cửa sổ gửi và origin, rồi chuyển PNG cùng ngôn ngữ vào iframe bằng `postMessage` với origin cụ thể của tiện ích. Trình chỉnh sửa tạo `ImageBitmap` và giữ ảnh trong bộ nhớ. Nếu iframe không tải được, hộp thoại tự dọn sau năm giây.
 2. Canvas dùng kích thước ảnh thật và CSS co ảnh cho vừa cửa sổ. Hàm `point()` đổi tọa độ chuột từ kích thước hiển thị sang pixel ảnh. Trình chỉnh sửa vào thẳng chế độ chú thích; việc chọn vùng đã làm ở bước chụp. Thanh công cụ chú thích nhỏ gọn nằm sát mép trên ảnh, cùng mép trái và cuộn theo ảnh; canvas chừa 36 px chiều cao cho thanh này.
+
+**Xem ảnh** ở đầu trình chỉnh sửa mở ảnh ở chế độ xem lớn, mặc định vừa chiều rộng để đọc ảnh dài. Cuộn để xem phần còn lại, dùng **−** và **+** để đổi mức thu phóng, **100%** để xem ở kích thước pixel thật hoặc **Vừa chiều rộng** để đặt lại. Bản xem hiển thị cả nội dung đã cắt, chú thích và phần làm đẹp đang áp dụng. Nhấn **Esc** hoặc nút đóng để quay lại chỉnh sửa. Thu phóng chỉ thay đổi cách hiển thị.
 
 ## Ghi chú kỹ thuật, mã nhúng và ghép ảnh
 
@@ -90,6 +92,7 @@ Xem trước dùng CSS (nền, lề, bóng, bo góc, thanh địa chỉ bọc qu
 
 ## Kiểm tra khi nâng cấp
 
+- Xem ảnh: mở ảnh toàn trang dài, cuộn dọc, phóng to và thu nhỏ, chọn 100% và Vừa chiều rộng, rồi nhấn Esc để quay lại chỉnh sửa. Kiểm tra ảnh đã cắt hoặc có chú thích và giao diện tiếng Việt lẫn tiếng Anh.
 - Che dữ liệu nhạy cảm: từng loại mẫu (kể cả số thẻ sai Luhn không bị che), ô mật khẩu, chữ nằm dưới màn hình khi chụp toàn trang, Sao chép/Lưu có mosaic thật trong file, Đánh dấu ảnh giữ nguyên ảnh và cho xóa từng vùng, và Hoàn tác tất cả.
 - Thiết bị: từng cỡ, xoay, thu nhỏ khi cửa sổ nhỏ, trang cấm nhúng, và vùng chọn khớp khung.
 - Ghi chú/mã nhúng/ghép ảnh: dán mẫu vào GitHub, GitLab và Jira thật, mã nhúng dán vào README, mở file SVG, và ghép hai ảnh có chú thích theo cả hai cách xếp.

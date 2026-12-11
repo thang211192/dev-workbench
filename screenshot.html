@@ -12,9 +12,24 @@
   <header>
     <img src="icons/icon-48.png" width="32" height="32" alt="">
     <button type="button" id="open-history" aria-expanded="false" aria-controls="history-panel" data-label="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2"/></svg></button>
+    <button type="button" id="open-preview" class="text-button" aria-haspopup="dialog" data-text="preview" hidden></button>
     <button type="button" id="close-editor" data-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </header>
   <main>
+    <dialog id="preview" aria-labelledby="preview-title">
+      <div class="preview-toolbar">
+        <h2 id="preview-title" data-text="preview"></h2>
+        <button type="button" id="preview-fit" class="text-button" data-text="previewFit"></button>
+        <button type="button" id="preview-actual" class="text-button" data-label="previewActual">100%</button>
+        <button type="button" id="preview-out" data-label="previewOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <output id="preview-level" data-label="previewLevel"></output>
+        <button type="button" id="preview-in" data-label="previewIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7v14"/></svg></button>
+        <button type="button" id="preview-close" data-label="previewClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div id="preview-scroll" role="region" aria-labelledby="preview-title" tabindex="0" autofocus>
+        <canvas id="preview-image" role="img" data-label="previewImage"></canvas>
+      </div>
+    </dialog>
     <p id="hint" class="screen-reader" role="status"></p>
     <p id="feedback" role="status" hidden></p>
     <div id="stage" hidden>

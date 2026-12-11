@@ -50,6 +50,17 @@ canvas { display: block; width: auto; height: auto; max-width: calc(100cqw - 2 *
 .recent-open span { overflow-wrap: anywhere; }
 .recent-delete { height: auto; }
 .text-button { width: auto; height: 32px; padding: 0 12px; align-self: flex-start; font: inherit; font-size: 12px; }
+#open-preview { align-self: center; }
+#preview { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--workbench-lilac); color: var(--workbench-text); }
+#preview[open] { display: flex; flex-direction: column; }
+.preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; background: var(--workbench-surface); border-bottom: 1px solid var(--workbench-border); }
+.preview-toolbar h2 { margin: 0 auto 0 0; font-size: 15px; }
+.preview-toolbar .text-button { align-self: center; }
+#preview-level { min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; }
+#preview-scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+#preview-scroll:focus-visible { outline: 2px solid var(--workbench-accent); outline-offset: -2px; }
+#preview-scroll canvas { max-width: 100%; max-height: none; margin-inline: auto; cursor: default; touch-action: auto; }
+#preview-scroll canvas.zoomed { max-width: none; }
 #text-value { position: absolute; width: min(300px, 100cqw); max-width: var(--entry-width); height: 1.35em; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 1px dashed var(--workbench-accent); background: #ffffffcc; font: 600 22px/1.35 "Segoe UI", sans-serif; text-shadow: 0 0 2px var(--workbench-muted); }
 #share-tools button { width: 32px; height: 28px; }
 #share-tools .text-button { width: auto; padding: 0 10px; font-size: 12px; }

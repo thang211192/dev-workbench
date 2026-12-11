@@ -960,18 +960,20 @@ export function startScreenshotCapture(editorUrl, language) {
     progressText.textContent = t.capturing(1, "…");
     const page = document.documentElement;
     const scroller = findScroller();
-    const scrolled = scroller ?? page;
-    const original = { x: scrollX, y: scroller ? scroller.scrollTop : scrollY, behavior: scrolled.style.scrollBehavior };
-    const scrollbars = document.createElement("style");
-    scrollbars.textContent = "html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}"
-      + "[data-dev-workbench-scroll]{scrollbar-width:none!important}[data-dev-workbench-scroll]::-webkit-scrollbar{display:none!important}";
-    const hidden = [];
-    scrolled.style.scrollBehavior = "auto";
-    document.head.append(scrollbars);
+    const original = { x: scrollX, y: scroller ? scroller.scrollTop : scrollY };
+    const write = y => {
+      if (scroller) scroller.scrollTo({ top: y, behavior: "instant" });
+      else scrollTo({ left: original.x, top: y, behavior: "instant" });
+    };
+    const captureStyles = document.createElement("style");
+    captureStyles.textContent = "html{scrollbar-width:none!important}html::-webkit-scrollbar{display:none!important}"
+      + "[data-dev-workbench-scroll]{scrollbar-width:none!important}[data-dev-workbench-scroll]::-webkit-scrollbar{display:none!important}"
+      + "[data-dev-workbench-capture-hidden]{transition:none!important;opacity:0!important}";
+    const hidden = new Map();
+    document.head.append(captureStyles);
     scroller?.setAttribute("data-dev-workbench-scroll", "");
     try {
       const read = () => scroller ? scroller.scrollTop : scrollY;
-      const write = y => scroller ? (scroller.scrollTop = y) : scrollTo(original.x, y);
       const fullHeight = scroller ? scroller.scrollHeight : Math.max(page.scrollHeight, document.body?.scrollHeight ?? 0);
       // Visible part of the scrolled area, in CSS pixels of the viewport.
       const rect = scroller?.getBoundingClientRect();
@@ -990,38 +992,62 @@ export function startScreenshotCapture(editorUrl, language) {
       let canvas;
       let ctx;
       let ratio;
+      let verticalRatio;
       let total = fullHeight;
       let part = 0;
-      for (let y = 0, first = true; ; first = false) {
+      let paintedBottom = 0;
+      for (let y = 0; ;) {
         if (cancelled) return null;
         write(y);
-        const actual = await new Promise(resolve => requestAnimationFrame(() => setTimeout(() => resolve(read()), 150)));
+        // Returning to the top can trigger a fade-out on scroll-only controls.
+        const settleTime = part === 0 && original.y > 0 ? 550 : 150;
+        const actual = await new Promise(resolve => requestAnimationFrame(() => setTimeout(() => resolve(read()), settleTime)));
         if (cancelled) return null;
+        if (part > 0) {
+          // Scroll handlers can make an in-flow menu fixed or insert a new floating element.
+          for (const el of document.querySelectorAll("body *")) {
+            if (el === host || !el.style || (scroller && el.contains(scroller))) continue;
+            const { position } = getComputedStyle(el);
+            if ((position !== "fixed" && position !== "sticky") || hidden.has(el)) continue;
+            // A stylesheet keeps the subtree hidden even if a scroll animation changes inline opacity.
+            hidden.set(el, el.getAttribute("data-dev-workbench-capture-hidden"));
+            el.setAttribute("data-dev-workbench-capture-hidden", "");
+          }
+        }
         const started = Date.now();
         progressText.textContent = t.capturing(++part, Math.max(part, Math.ceil(total / viewport)));
         const frame = await shoot();
+        if (cancelled) {
+          frame.close();
+          return null;
+        }
         if (!canvas) {
-          // The real capture scale is the frame width over the CSS width (covers zoom and display scaling).
+          // Bitmap dimensions can round differently on each axis at fractional scaling.
           ratio = frame.width / innerWidth;
-          total = Math.min(fullHeight, Math.floor(MAX_CAPTURE_PIXELS / ratio));
+          verticalRatio = frame.height / innerHeight;
+          total = Math.min(fullHeight, Math.floor(MAX_CAPTURE_PIXELS / verticalRatio));
           canvas = document.createElement("canvas");
           canvas.width = Math.round(area.width * ratio);
-          canvas.height = Math.round(total * ratio);
+          canvas.height = Math.round(total * verticalRatio);
           ctx = canvas.getContext("2d");
         }
-        const sh = Math.round(viewport * ratio);
-        ctx.drawImage(frame, Math.round(area.x * ratio), Math.round(area.y * ratio), canvas.width, sh, 0, Math.round(actual * ratio), canvas.width, sh);
-        frame.close();
-        if (first) {
-          // Keep fixed and sticky elements only in the first frame so they are not repeated.
-          for (const el of document.querySelectorAll("body *")) {
-            const position = getComputedStyle(el).position;
-            if (position === "fixed" || position === "sticky") {
-              hidden.push([el, el.style.visibility]);
-              el.style.visibility = "hidden";
-            }
-          }
+        // The last scroll can clamp above the requested offset. Keep the pixels already captured.
+        const top = Math.round(actual * verticalRatio);
+        const frameBottom = Math.round((actual + viewport) * verticalRatio);
+        const bottom = Math.min(canvas.height, frameBottom);
+        const drawTop = Math.max(top, paintedBottom);
+        if (bottom > drawTop) {
+          const cropTop = Math.round(area.y * verticalRatio);
+          const cropBottom = Math.min(frame.height, Math.round((area.y + viewport) * verticalRatio));
+          const cropScale = (cropBottom - cropTop) / (frameBottom - top);
+          const sourceY = Math.min(cropBottom - 1, cropTop + Math.round((drawTop - top) * cropScale));
+          const sourceBottom = cropTop + Math.round((bottom - top) * cropScale);
+          const sourceHeight = Math.max(1, sourceBottom - sourceY);
+          ctx.drawImage(frame, Math.round(area.x * ratio), sourceY, canvas.width, sourceHeight,
+            0, drawTop, canvas.width, bottom - drawTop);
+          paintedBottom = bottom;
         }
+        frame.close();
         if (actual + viewport >= total || actual < y) break;
         y = actual + viewport;
         await new Promise(resolve => setTimeout(resolve, Math.max(0, CAPTURE_INTERVAL - (Date.now() - started))));
@@ -1031,17 +1057,18 @@ export function startScreenshotCapture(editorUrl, language) {
       });
       const bounds = { x: 0, y: 0, width: area.width, height: total };
       const found = pageRedactions.map(r => intersect(r, bounds)).filter(Boolean).map(r => ({
-        x: Math.round(r.x * ratio), y: Math.round(r.y * ratio),
-        width: Math.max(1, Math.round(r.width * ratio)), height: Math.max(1, Math.round(r.height * ratio))
+        x: Math.round(r.x * ratio), y: Math.round(r.y * verticalRatio),
+        width: Math.max(1, Math.round(r.width * ratio)), height: Math.max(1, Math.round(r.height * verticalRatio))
       }));
       return { image, truncated: total < fullHeight, redactions: found };
     } finally {
-      hidden.forEach(([el, value]) => { el.style.visibility = value; });
+      for (const [el, value] of hidden) {
+        if (value === null) el.removeAttribute("data-dev-workbench-capture-hidden");
+        else el.setAttribute("data-dev-workbench-capture-hidden", value);
+      }
       scroller?.removeAttribute("data-dev-workbench-scroll");
-      scrollbars.remove();
-      scrolled.style.scrollBehavior = original.behavior;
-      if (scroller) scroller.scrollTop = original.y;
-      else scrollTo(original.x, original.y);
+      captureStyles.remove();
+      write(original.y);
       host.style.visibility = "";
       root.classList.remove("working");
       progress.hidden = true;

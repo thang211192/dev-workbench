@@ -1,6 +1,9 @@
 const messages = {
   vi: {
     title: "Chụp màn hình",
+    preview: "Xem ảnh", previewFit: "Vừa chiều rộng", previewActual: "Kích thước thật (100%)",
+    previewOut: "Thu nhỏ", previewIn: "Phóng to", previewLevel: "Mức thu phóng",
+    previewClose: "Đóng chế độ xem ảnh", previewImage: "Ảnh chụp màn hình", previewError: "Không mở được chế độ xem ảnh.",
     select: "Chọn và chỉnh sửa", selectHint: "Bấm vào một chú thích để chọn. Kéo để di chuyển, kéo ô vuông để đổi kích thước, nhấn Delete để xóa. Bấm đúp vào chữ để sửa.",
     share: "Chia sẻ: ghi chú kỹ thuật, mã nhúng, ghép ảnh",
     shareNotes: "Ghi chú", notesFormat: "Định dạng ghi chú", notes0: "Markdown (GitHub, GitLab)", notes1: "Jira", notes2: "Văn bản",
@@ -54,6 +57,9 @@ const messages = {
   },
   en: {
     title: "Screenshot",
+    preview: "View image", previewFit: "Fit width", previewActual: "Actual size (100%)",
+    previewOut: "Zoom out", previewIn: "Zoom in", previewLevel: "Zoom level",
+    previewClose: "Close image preview", previewImage: "Screenshot", previewError: "Could not open the image preview.",
     select: "Select and edit", selectHint: "Click an annotation to select it. Drag to move, drag a square handle to resize, press Delete to remove. Double-click text to edit it.",
     share: "Share: technical notes, embed code, combine images",
     shareNotes: "Notes", notesFormat: "Notes format", notes0: "Markdown (GitHub, GitLab)", notes1: "Jira", notes2: "Plain text",
@@ -131,6 +137,9 @@ let parentOrigin;
 const get = id => document.getElementById(id);
 const canvas = get("image");
 const ctx = canvas.getContext("2d");
+const preview = get("preview");
+const previewImage = get("preview-image");
+const previewScroll = get("preview-scroll");
 const hint = get("hint");
 const textValue = get("text-value");
 const feedback = get("feedback");
@@ -665,6 +674,7 @@ function showImage(next, items = []) {
   history.push(snapshot());
   cursor = 0;
   get("stage").hidden = false;
+  get("open-preview").hidden = false;
   get("edit-tools").hidden = false;
   selectMode("arrow");
   applyLook();
@@ -929,7 +939,7 @@ get("redo").addEventListener("click", redo);
 get("delete").addEventListener("click", removeSelected);
 window.addEventListener("keydown", event => {
   // Let the text field keep its native undo while typing.
-  if (!image || textDraft || event.isComposing || gesture || drag || event.altKey) return;
+  if (preview.open || !image || textDraft || event.isComposing || gesture || drag || event.altKey) return;
   const key = event.key.toLowerCase();
   const target = event.target.tagName;
   const field = target === "INPUT" || target === "SELECT" || target === "TEXTAREA";
@@ -1231,6 +1241,64 @@ get("beautify").addEventListener("click", event => {
 });
 ["bg-style", "bg-pad"].forEach(id => get(id).addEventListener("change", readLook));
 ["fx-shadow", "fx-round", "fx-border", "fx-browser", "fx-env"].forEach(id => get(id).addEventListener("change", readLook));
+
+const MIN_PREVIEW_ZOOM = .1;
+const MAX_PREVIEW_ZOOM = 4;
+const PREVIEW_ZOOM_STEP = 1.25;
+const previewScale = () => previewImage.getBoundingClientRect().width / previewImage.width;
+
+function updatePreviewZoom() {
+  if (!preview.open) return;
+  const scale = previewScale();
+  get("preview-level").value = new Intl.NumberFormat(document.documentElement.lang, { style: "percent" }).format(scale);
+  get("preview-out").disabled = scale <= MIN_PREVIEW_ZOOM;
+  get("preview-in").disabled = scale >= MAX_PREVIEW_ZOOM;
+}
+
+function setPreviewZoom(scale) {
+  const viewport = previewScroll.getBoundingClientRect();
+  const centerX = viewport.left + previewScroll.clientWidth / 2;
+  const centerY = viewport.top + previewScroll.clientHeight / 2;
+  const before = previewImage.getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (centerX - before.left) / before.width));
+  const y = Math.max(0, Math.min(1, (centerY - before.top) / before.height));
+  previewImage.classList.toggle("zoomed", scale !== null);
+  previewImage.style.width = scale === null ? "" : `${previewImage.width * scale}px`;
+  const after = previewImage.getBoundingClientRect();
+  previewScroll.scrollBy(after.left - centerX + after.width * x, after.top - centerY + after.height * y);
+  updatePreviewZoom();
+}
+
+get("open-preview").addEventListener("click", () => {
+  if (!image || gesture || drag) return;
+  finishText();
+  redraw(false);
+  try {
+    const source = compose("image/png");
+    previewImage.width = source.width;
+    previewImage.height = source.height;
+    previewImage.getContext("2d").drawImage(source, 0, 0);
+    preview.showModal();
+    previewScroll.scrollTo(0, 0);
+    updatePreviewZoom();
+  } catch {
+    previewImage.width = previewImage.height = 1;
+    report(copy.previewError);
+  } finally {
+    redraw();
+  }
+});
+get("preview-fit").addEventListener("click", () => setPreviewZoom(null));
+get("preview-actual").addEventListener("click", () => setPreviewZoom(1));
+get("preview-out").addEventListener("click", () => setPreviewZoom(Math.max(MIN_PREVIEW_ZOOM, previewScale() / PREVIEW_ZOOM_STEP)));
+get("preview-in").addEventListener("click", () => setPreviewZoom(Math.min(MAX_PREVIEW_ZOOM, previewScale() * PREVIEW_ZOOM_STEP)));
+get("preview-close").addEventListener("click", () => preview.close());
+preview.addEventListener("close", () => {
+  previewImage.classList.remove("zoomed");
+  previewImage.style.width = "";
+  previewImage.width = previewImage.height = 1;
+});
+new ResizeObserver(updatePreviewZoom).observe(previewImage);
 
 function renderImage(type = "image/png", quality) {
   finishText();
@@ -1644,7 +1712,7 @@ function closeEditor() {
 
 get("close-editor").addEventListener("click", closeEditor);
 window.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || event.defaultPrevented) return;
+  if (preview.open || event.key !== "Escape" || event.defaultPrevented) return;
   if (!get("history-panel").hidden) setHistoryPanel(false);
   else if (textDraft) finishText(false);
   else if (cropBox || selected >= 0) {

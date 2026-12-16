@@ -7,15 +7,20 @@ $manifest = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'manifest.json') | 
 $outputDir = Join-Path $root 'dist/edge'
 $zipPath = Join-Path $outputDir "dev-workbench-edge-$($manifest.version).zip"
 $files = @(
-    'manifest.json', 'background.js', 'popup.html', 'popup.css', 'popup.js',
-    'color-picker.js', 'link-extractor.js', 'json-viewer.js', 'json-viewer.css',
+    'manifest.json', 'background.js', 'popup.html', 'popup.css', 'popup.js', 'workbench-catalog.js', 'workbench-tab.js', 'element-inspector.js', 'z-index-inspector.js', 'layout-inspector.js', 'html-outline.js', 'contrast-checker.js', 'edit-page.js', 'palette-extractor.js', 'font-inspector.js', 'pixel-ruler.js', 'live-css.js', 'live-js-editor.js', 'pixel-perfect.js', 'overflow-detector.js', 'cache-cleaner.js', 'storage-manager.js', 'media-extractor.js',
+    'workbench-report.js', 'article-inspector.js', 'paragraph-inspector.js',
+    'workbench-extra.js', 'workbench-extra-catalog.js', 'workbench-extra-fields.js',
+    'workbench-data.js', 'workbench-regex-worker.js', 'workbench-network.js', 'workbench-page.js',
+    'responsive-viewer.js',
+    'color-picker.js', 'link-extractor.js', 'json-engine.js', 'json-viewer.js', 'json-viewer.css',
+    'json-formatter.html', 'json-formatter.css', 'json-formatter.js',
     'seo-meta.js', 'seo-meta.css',
     'youtube-volume.js', 'youtube-volume.css', 'youtube-volume-player.js',
     'facebook-reels.js',
     'tiktok-auto-scroll.js',
     'screenshot-overlay.js', 'screenshot.html', 'screenshot.css', 'screenshot.js'
 )
-foreach ($directory in 'icons', '_locales') {
+foreach ($directory in 'icons', '_locales', 'vendor') {
     Get-ChildItem -LiteralPath (Join-Path $root $directory) -File -Recurse | ForEach-Object {
         $files += $_.FullName.Substring($root.Length + 1).Replace('\', '/')
     }

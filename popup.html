@@ -1,17 +1,23 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>Dev Workbench</title>
 <link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="seo-meta.css"><script type="module" src="popup.js"></script></head>
-<body>
+<body class="workbench-popup">
 <header><img src="icons/icon-48.png" width="32" height="32" alt=""><h1>Dev Workbench</h1>
-<select id="language" aria-label="Ngôn ngữ"><option value="vi" lang="vi">Tiếng Việt</option><option value="en" lang="en">English</option></select></header>
+<select id="language" aria-label="Ngôn ngữ"><option value="vi" lang="vi">Tiếng Việt</option><option value="en" lang="en">English</option></select><button type="button" id="open-settings" data-tool="settings" aria-label="Cài đặt" title="Cài đặt">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-.6 2.2-2 .9-2-.8-2 3.4 1.5 1.5v2.5l-1.5 1.5 2 3.4 2-.8 2 .9.6 2.3h4l.6-2.3 2-.9 2 .8 2-3.4-1.5-1.5v-2.5l1.5-1.5-2-3.4-2 .8-2-.9L14 3z"/><circle cx="12" cy="11.5" r="2.7"/></svg>
+    </button></header>
 <main>
 <section id="tool-list" aria-labelledby="tools-heading">
-  <div class="tools-header">
-    <h2 id="tools-heading" data-key="tools">Công cụ</h2>
-    <button type="button" id="open-settings" data-tool="settings" aria-label="Cài đặt" title="Cài đặt">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-.6 2.2-2 .9-2-.8-2 3.4 1.5 1.5v2.5l-1.5 1.5 2 3.4 2-.8 2 .9.6 2.3h4l.6-2.3 2-.9 2 .8 2-3.4-1.5-1.5v-2.5l1.5-1.5-2-3.4-2 .8-2-.9L14 3z"/><circle cx="12" cy="11.5" r="2.7"/></svg>
-    </button>
+  <h2 id="tools-heading" class="sr-only" data-key="tools">Công cụ</h2>
+  <div class="catalog-controls">
+    <input id="catalog-search" type="search">
+    <div id="catalog-filter" role="group"><button type="button" value="all"></button><button type="button" value="favorites"></button><button type="button" value="recent"></button></div>
   </div>
+  <section id="catalog-pinned" aria-labelledby="pinned-heading" hidden>
+    <h3 id="pinned-heading"></h3>
+    <div id="pinned-grid"></div>
+  </section>
+  <h3 id="catalog-heading"></h3>
   <div class="tool-grid">
     <button type="button" class="tool-card" data-tool="cors">
       <span class="tool-icon" aria-hidden="true">⇄</span>
@@ -39,12 +45,226 @@
       <span class="tool-copy"><strong>SEO Meta One Click</strong><small data-key="seoSummary">Kiểm tra SEO của trang hiện tại</small></span>
       <span class="tool-arrow" aria-hidden="true"></span>
     </button>
+    <button type="button" class="tool-card" id="open-inspector">
+      <span class="tool-icon" aria-hidden="true">⌖</span>
+      <span class="tool-copy"><strong data-key="inspectorTitle">Kiểm tra phần tử</strong><small data-key="inspectorSummary">Xem selector, kích thước và CSS của phần tử</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" data-tool="live-js">
+      <span class="tool-icon" aria-hidden="true">JS</span>
+      <span class="tool-copy"><strong data-key="liveJsTitle">JavaScript trực tiếp</strong><small data-key="liveJsSummary">Chạy một đoạn JavaScript trên tab hiện tại</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-live-css">
+      <span class="tool-icon" aria-hidden="true">{ }</span>
+      <span class="tool-copy"><strong data-key="liveCssTitle">CSS trực tiếp</strong><small data-key="liveCssSummary">Thử CSS tạm thời và lưu theo nguồn trang</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-responsive">
+      <span class="tool-icon" aria-hidden="true">↔</span>
+      <span class="tool-copy"><strong data-key="responsiveTitle">Xem giao diện responsive</strong><small data-key="responsiveSummary">Thử kích thước viewport trong cửa sổ riêng</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-font-inspector">
+      <span class="tool-icon" aria-hidden="true">Aa</span>
+      <span class="tool-copy"><strong data-key="fontTitle">Kiểm tra phông chữ</strong><small data-key="fontSummary">Xem thuộc tính chữ và thống kê họ phông</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-z-index">
+      <span class="tool-icon" aria-hidden="true">▱</span>
+      <span class="tool-copy"><strong data-key="zIndexTitle">Kiểm tra Z-Index</strong><small data-key="zIndexSummary">Xem z-index, position và các ngữ cảnh xếp lớp</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-layout">
+      <span class="tool-icon" aria-hidden="true">⊞</span>
+      <span class="tool-copy"><strong data-key="layoutTitle">Kiểm tra Grid &amp; Flexbox</strong><small data-key="layoutSummary">Đánh dấu container, phần tử con và xem khoảng cách</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-edit-page">
+      <span class="tool-icon" aria-hidden="true">✎</span>
+      <span class="tool-copy"><strong data-key="editPageTitle">Sửa chữ trên trang</strong><small data-key="editPageSummary">Thử nội dung chữ ngay trên trang và khôi phục khi đóng</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-contrast">
+      <span class="tool-icon" aria-hidden="true">◐</span>
+      <span class="tool-copy"><strong data-key="contrastTitle">Kiểm tra độ tương phản</strong><small data-key="contrastSummary">Đo tương phản chữ trên nền màu phẳng</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" data-tool="palette">
+      <span class="tool-icon" aria-hidden="true">◈</span>
+      <span class="tool-copy"><strong data-key="paletteTitle">Trích xuất bảng màu</strong><small data-key="paletteSummary">Thống kê màu chữ, nền và viền từ CSS</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-outline">
+      <span class="tool-icon" aria-hidden="true">□</span>
+      <span class="tool-copy"><strong data-key="outlineTitle">Viền HTML</strong><small data-key="outlineSummary">Đánh dấu các phần tử mà không đổi bố cục</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-ruler">
+      <span class="tool-icon" aria-hidden="true">↥</span>
+      <span class="tool-copy"><strong data-key="rulerTitle">Thước pixel</strong><small data-key="rulerSummary">Đo kích thước và khoảng cách giữa hai phần tử</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-pixel-perfect">
+      <span class="tool-icon" aria-hidden="true">▧</span>
+      <span class="tool-copy"><strong data-key="pixelTitle">So khớp thiết kế</strong><small data-key="pixelSummary">Phủ ảnh thiết kế cục bộ lên viewport</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-overflow">
+      <span class="tool-icon" aria-hidden="true">⇥</span>
+      <span class="tool-copy"><strong data-key="overflowTitle">Kiểm tra tràn ngang</strong><small data-key="overflowSummary">Tìm phần tử vượt chiều rộng và vùng cuộn riêng</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" data-tool="cache">
+      <span class="tool-icon" aria-hidden="true">◇</span>
+      <span class="tool-copy"><strong data-key="cacheTitle">Dọn bộ đệm trang</strong><small data-key="cacheSummary">Xóa Cache Storage đã chọn của nguồn trang hiện tại</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" id="open-json-formatter">
+      <span class="tool-icon" aria-hidden="true">{ }</span>
+      <span class="tool-copy"><strong data-key="jsonFormatterTitle">Định dạng và xem JSON</strong><small data-key="jsonFormatterSummary">Kiểm tra, định dạng, thu gọn và tìm trong cây JSON</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" data-tool="storage">
+      <span class="tool-icon" aria-hidden="true">▤</span>
+      <span class="tool-copy"><strong data-key="storageTitle">Quản lý Web Storage</strong><small data-key="storageSummary">Xem và sửa localStorage hoặc sessionStorage</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" data-tool="media">
+      <span class="tool-icon" aria-hidden="true">▷</span>
+      <span class="tool-copy"><strong data-key="mediaTitle">Trích xuất media</strong><small data-key="mediaSummary">Liệt kê nguồn ảnh, video, âm thanh và khung nhúng</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" data-tool="article">
+      <span class="tool-icon" aria-hidden="true">▥</span>
+      <span class="tool-copy"><strong data-key="articleTitle">Kiểm tra bài viết</strong><small data-key="articleSummary">Đọc metadata, nội dung và bằng chứng từ trang</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="tool-card" data-tool="paragraph">
+      <span class="tool-icon" aria-hidden="true">¶</span>
+      <span class="tool-copy"><strong data-key="paragraphTitle">Kiểm tra đoạn văn</strong><small data-key="paragraphSummary">Đếm thẻ p và vị trí dấu hiệu quảng cáo trong bài</small></span>
+      <span class="tool-arrow" aria-hidden="true"></span>
+    </button>
   </div>
+  <p id="json-formatter-error" role="alert" data-key="jsonFormatterError" hidden>Không thể mở công cụ định dạng JSON trên trang này. Hãy thử trang web khác.</p>
+  <p id="overflow-launch-status" role="status"></p>
+  <p id="pixel-launch-status" role="status"></p>
+  <p id="edit-page-launch-status" role="status"></p>
+  <p id="contrast-launch-status" role="status"></p>
+  <p id="outline-launch-status" role="status"></p>
+  <p id="layout-launch-status" role="status"></p>
+  <p id="z-index-launch-status" role="status"></p>
+  <p id="ruler-launch-status" role="status"></p>
+  <p id="font-launch-status" role="status"></p>
+  <p id="responsive-launch-status" role="status"></p>
+  <p id="live-css-launch-status" role="status"></p>
+  <p id="inspector-launch-status" role="status"></p>
+  <p id="catalog-empty" role="status" hidden></p>
+  <p id="catalog-error" role="alert" hidden></p>
+  <footer class="catalog-footer"><span id="catalog-version"></span><span id="catalog-count"></span></footer>
   <p id="color-open-error" data-key="colorOpenError" role="alert" hidden>Không thể bật công cụ lấy màu trên trang này. Hãy thử một trang web khác.</p>
   <p id="screenshot-error" data-key="screenshotError" role="alert" hidden>Không thể mở trình chỉnh sửa trên trang này. Hãy thử một trang web khác.</p>
   <p id="link-error" data-key="linkError" role="alert" hidden>Không thể mở công cụ lấy liên kết trên trang này.</p>
 </section>
 <button type="button" id="back" hidden><span aria-hidden="true">←</span> <span data-key="back">Công cụ</span></button>
+<section id="article-view" aria-labelledby="article-heading" hidden>
+  <h2 id="article-heading" tabindex="-1" data-key="articleTitle">Kiểm tra bài viết</h2>
+  <div class="panel report">
+    <form><label><span data-key="reportSelector">Selector vùng bài viết (tùy chọn)</span><input type="text" maxlength="500"></label>
+      <button type="submit" data-key="reportScan">Quét</button></form>
+    <p role="status"></p>
+    <div data-output></div>
+    <button type="button" data-export data-key="reportExport" disabled>Tải JSON</button>
+  </div>
+</section>
+<section id="paragraph-view" aria-labelledby="paragraph-heading" hidden>
+  <h2 id="paragraph-heading" tabindex="-1" data-key="paragraphTitle">Kiểm tra đoạn văn</h2>
+  <div class="panel report">
+    <form><label><span data-key="reportSelector">Selector vùng bài viết (tùy chọn)</span><input type="text" maxlength="500"></label>
+      <label><span data-key="paragraphMode">Chế độ đếm</span><select id="paragraph-mode">
+        <option value="dom" data-key="paragraphDom">Mọi thẻ p (DOM P)</option>
+        <option value="text" data-key="paragraphText">Đoạn có văn bản (Text P)</option>
+      </select></label>
+      <button type="submit" data-key="reportScan">Quét</button></form>
+    <p role="status"></p>
+    <div data-output></div>
+    <button type="button" data-export data-key="reportExport" disabled>Tải JSON</button>
+  </div>
+</section>
+<section id="live-js-view" aria-labelledby="live-js-heading" hidden>
+  <h2 id="live-js-heading" tabindex="-1" data-key="liveJsTitle">JavaScript trực tiếp</h2>
+  <div class="panel report">
+    <p data-key="liveJsNote">Chỉ chạy mã bạn tin cậy trên trang được phép thử. Tải lại trang để bỏ thay đổi DOM tạm thời.</p>
+    <output></output>
+    <p role="status"></p>
+    <form>
+      <label><span data-key="liveJsSource">JavaScript</span><textarea maxlength="32768" rows="8" spellcheck="false"></textarea></label>
+      <button type="submit" data-key="liveJsRun" disabled>Chạy một lần</button>
+    </form>
+    <div data-result hidden><h3 data-key="liveJsResult">Kết quả</h3><pre class="workbench-result"></pre></div>
+  </div>
+</section>
+<section id="palette-view" aria-labelledby="palette-heading" hidden>
+  <h2 id="palette-heading" tabindex="-1" data-key="paletteTitle">Trích xuất bảng màu</h2>
+  <div class="panel report">
+    <label><span data-key="paletteFilter">Loại màu</span> <select id="palette-filter"></select></label>
+    <button type="button" id="palette-scan" data-key="paletteScan">Quét lại</button>
+    <p id="palette-status" role="status"></p>
+    <ul id="palette-results"></ul>
+    <button type="button" id="palette-copy" data-key="paletteCopy" disabled>Sao chép bảng màu</button>
+    <button type="button" id="palette-variables" data-key="paletteVariables" disabled>Sao chép biến CSS</button>
+  </div>
+</section>
+<section id="media-view" aria-labelledby="media-heading" hidden>
+  <h2 id="media-heading" tabindex="-1" data-key="mediaTitle">Trích xuất media</h2>
+  <div class="panel report">
+    <label><span data-key="mediaType">Loại nguồn</span> <select id="media-filter"></select></label>
+    <button type="button" id="media-rescan" data-key="mediaRescan">Quét lại</button>
+    <p id="media-status" role="status"></p>
+    <ul id="media-results"></ul>
+    <button type="button" id="media-copy" data-key="mediaCopy" disabled>Sao chép URL</button>
+    <button type="button" id="media-export" data-key="mediaExport" disabled>Tải JSON</button>
+  </div>
+</section>
+<section id="storage-view" aria-labelledby="storage-heading" hidden>
+  <h2 id="storage-heading" tabindex="-1" data-key="storageTitle">Quản lý Web Storage</h2>
+  <div class="panel">
+    <p data-key="storageNote">Giá trị hiện tại được che. Ghi giá trị sẽ tạo hoặc thay thế khóa.</p>
+    <p><strong id="storage-origin"></strong></p>
+    <select id="storage-kind" aria-labelledby="storage-heading">
+      <option value="localStorage">localStorage</option><option value="sessionStorage">sessionStorage</option>
+    </select>
+    <button type="button" id="storage-refresh" data-key="storageRefresh">Tải lại</button>
+    <p id="storage-status" role="status"></p>
+    <ul id="storage-list"></ul>
+    <label><span data-key="storageKey">Khóa</span><input id="storage-key"></label>
+    <label><span data-key="storageValue">Giá trị thay thế</span><textarea id="storage-value" spellcheck="false"></textarea></label>
+    <button type="button" id="storage-save" data-key="storageSave" disabled>Ghi giá trị</button>
+    <button type="button" id="storage-delete" data-key="storageDelete" disabled>Xóa khóa</button>
+    <div id="storage-confirmation" hidden>
+      <p id="storage-prompt" role="alert"></p>
+      <button type="button" id="storage-cancel" data-key="storageCancel">Hủy</button>
+      <button type="button" id="storage-confirm" data-key="storageConfirm">Xác nhận xóa</button>
+    </div>
+  </div>
+</section>
+<section id="cache-view" aria-labelledby="cache-heading" hidden>
+  <h2 id="cache-heading" tabindex="-1" data-key="cacheTitle">Dọn bộ đệm trang</h2>
+  <div class="panel">
+    <p data-key="cacheScope">Chỉ Cache Storage của nguồn bên dưới. Chọn các mục cần xóa.</p>
+    <p><strong id="cache-origin"></strong></p>
+    <p id="cache-status" role="status"></p>
+    <fieldset id="cache-list" aria-labelledby="cache-heading"></fieldset>
+    <button type="button" id="cache-reload" data-key="reloadCaches">Tải lại danh sách</button>
+    <button type="button" id="cache-review" data-key="reviewCaches" disabled>Xem lại trước khi xóa</button>
+    <div id="cache-confirmation" hidden>
+      <p id="cache-warning" role="alert"></p>
+      <ul id="cache-confirmation-list"></ul>
+      <button type="button" id="cache-cancel" data-key="cancelCaches">Hủy</button>
+      <button type="button" id="cache-confirm" data-key="deleteCaches">Xác nhận xóa</button>
+    </div>
+  </div>
+</section>
 <section id="cors-view" aria-labelledby="cors-heading" hidden>
 <h2 id="cors-heading" tabindex="-1">CORS</h2>
 <div class="panel">

@@ -7,6 +7,8 @@
 - [popup.css](../popup.css) dùng chung kiểu công tắc cho nút trong màn hình CORS và chỉ báo thu nhỏ trên thẻ. Chỉ báo có tooltip và nhãn truy cập theo ngôn ngữ đang chọn.
 - [manifest.json](../manifest.json) khai báo quyền Declarative Net Request và quyền truy cập host HTTP/HTTPS. [background.js](../background.js) xóa quy tắc khi đóng tab.
 
+[Network Blocker](network-blocker.md) sử dụng quy tắc chặn riêng. Khi đóng tab, worker dọn các quy tắc phiên của cả hai công cụ theo tab ID.
+
 ## Luồng bật và tắt
 
 1. Khi mở popup, công tắc bị khóa trong lúc đọc tab đang hoạt động qua `chrome.tabs.query()`. Tab HTTP hoặc HTTPS có thể bật CORS. Với các trang khác, giao diện hiển thị trạng thái tắt và hướng dẫn.

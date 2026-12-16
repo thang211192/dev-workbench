@@ -1,8 +1,22 @@
 import { startScreenshotCapture } from "./screenshot-overlay.js";
+import { handleResponsiveAction } from "./responsive-viewer.js";
 
-chrome.tabs.onRemoved.addListener(tabId => {
-  chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [tabId + 1] })
-    .catch(error => console.error(error));
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type !== "dev-workbench-responsive" || sender.id !== chrome.runtime.id ||
+    !sender.tab || sender.frameId !== 0) return;
+  handleResponsiveAction(message).then(sendResponse, () => sendResponse({ error: true }));
+  return true;
+});
+
+chrome.tabs.onRemoved.addListener(async tabId => {
+  try {
+    const rules = await chrome.declarativeNetRequest.getSessionRules();
+    const removeRuleIds = rules.filter(rule => rule.condition.tabIds?.includes(tabId) &&
+      (rule.id === tabId + 1 || rule.action.type === "block")).map(rule => rule.id);
+    if (removeRuleIds.length) await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds });
+  } catch (error) {
+    console.error(error);
+  }
 });
 
 // The screenshot overlay runs in the page and asks this worker for the visible tab.

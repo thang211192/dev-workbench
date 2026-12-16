@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dev Workbench</title>
+<link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="json-formatter.css">
+<script type="module" src="json-formatter.js"></script></head>
+<body class="workbench-page workbench-page--wide"><header><img src="icons/icon-48.png" width="32" height="32" alt=""><h1></h1><button id="close" type="button" hidden></button></header>
+<main><div class="json-editors">
+<section class="panel">
+  <label for="source" id="source-label"></label><textarea id="source" spellcheck="false" maxlength="262144"></textarea>
+  <label for="indent" id="indent-label"></label><select id="indent"><option value="2">2</option><option value="4">4</option></select>
+  <button id="format"></button><button id="minify"></button><button id="validate"></button>
+  <button id="example"></button><button id="clear"></button>
+</section>
+<section class="panel">
+  <label for="output" id="output-label"></label><textarea id="output" readonly></textarea>
+  <button id="copy" disabled></button><button id="download" disabled></button>
+</section></div>
+<p id="status" role="status"></p>
+<section id="tree-panel" class="panel" hidden>
+  <h2 id="tree-title"></h2>
+  <label for="search" id="search-label"></label><input id="search" type="search">
+  <div id="tree"></div>
+</section></main></body></html>

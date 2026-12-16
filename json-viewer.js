@@ -13,8 +13,7 @@
   }
 
   function renderJson() {
-    // Preserve the original tokens, including numbers outside JavaScript's safe integer range.
-    const tokens = source.match(/"(?:\\[\s\S]|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g);
+    const tokens = globalThis.devWorkbenchJsonEngine.tokenize(source, false);
     const output = document.createDocumentFragment();
     const highlight = tokens.length <= 30000;
     const groups = [];

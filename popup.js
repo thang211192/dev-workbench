@@ -1,3 +1,26 @@
+import { liveJsCopy, setupLiveJsEditor } from "./live-js-editor.js";
+import { editPageCopy, editPageOptions } from "./edit-page.js";
+import { contrastCopy, contrastOptions } from "./contrast-checker.js";
+import { paletteCopy, setupPaletteExtractor } from "./palette-extractor.js";
+import { outlineCopy, startHtmlOutline } from "./html-outline.js";
+import { layoutCopy, layoutOptions } from "./layout-inspector.js";
+import { zIndexCopy, zIndexOptions } from "./z-index-inspector.js";
+import { reportCopy } from "./workbench-report.js";
+import { articleCopy, setupArticleInspector } from "./article-inspector.js";
+import { paragraphCopy, setupParagraphInspector } from "./paragraph-inspector.js";
+import { mediaCopy, setupMediaExtractor } from "./media-extractor.js";
+import { storageCopy, setupStorageManager } from "./storage-manager.js";
+import { cacheCopy, setupCacheCleaner } from "./cache-cleaner.js";
+import { overflowCopy, startOverflowDetector } from "./overflow-detector.js";
+import { pixelPerfectCopy, startPixelPerfect } from "./pixel-perfect.js";
+import { rulerCopy, rulerOptions } from "./pixel-ruler.js";
+import { fontInspectorCopy, fontInspectorOptions } from "./font-inspector.js";
+import { responsiveCopy, responsiveLabels, startResponsiveViewer } from "./responsive-viewer.js";
+import { liveCssCopy, startLiveCss } from "./live-css.js";
+import { inspectorCopy, startElementInspector } from "./element-inspector.js";
+import { setupTabTool } from "./workbench-tab.js";
+import { setupCatalog } from "./workbench-catalog.js";
+import { setupExtraTools } from "./workbench-extra.js";
 import { startScreenshotCapture } from "./screenshot-overlay.js";
 import { startColorPicker } from "./color-picker.js";
 import { openLinkExtractor } from "./link-extractor.js";
@@ -25,7 +48,8 @@ const messages = {
     switchLabel: "Cho phép CORS trong tab này", languageLabel: "Ngôn ngữ"
   },
   en: {
-    tools: "Tools", back: "Tools", corsSummary: "Cross-origin API calls in this tab",
+    jsonFormatterTitle: "JSON Formatter and Viewer", jsonFormatterSummary: "Validate, format, minify and search a JSON tree",
+    jsonFormatterError: "Could not open JSON Formatter on this page. Try another web page.", tools: "Tools", back: "Tools", corsSummary: "Cross-origin API calls in this tab",
     intro: "Allow the page in this tab to load APIs and resources over HTTP or HTTPS.",
     scope: "Where it applies", origin: "Requesting page", tabOnly: "This tab only", destination: "Destination", urls: "Any HTTP/HTTPS URL",
     unsupported: "Open an HTTP or HTTPS page to enable CORS.",
@@ -53,6 +77,20 @@ const messages = {
     seoSummary: "Inspect SEO on the current page", seoRefresh: "Rescan"
   }
 };
+for (const locale of ["vi", "en"]) Object.assign(messages[locale], inspectorCopy[locale], cacheCopy[locale], storageCopy[locale], mediaCopy[locale], reportCopy[locale], articleCopy[locale], paragraphCopy[locale], {
+  responsiveTitle: responsiveCopy[locale].responsiveTitle,
+  responsiveSummary: responsiveCopy[locale].responsiveSummary,
+  overflowTitle: overflowCopy[locale].overflowTitle, overflowSummary: overflowCopy[locale].overflowSummary,
+  pixelTitle: pixelPerfectCopy[locale].pixelTitle, pixelSummary: pixelPerfectCopy[locale].pixelSummary,
+  rulerTitle: rulerCopy[locale].rulerTitle, rulerSummary: rulerCopy[locale].rulerSummary,
+  editPageTitle: editPageCopy[locale].editPageTitle, editPageSummary: editPageCopy[locale].editPageSummary,
+  ...liveJsCopy[locale], ...paletteCopy[locale], contrastTitle: contrastCopy[locale].contrastTitle, contrastSummary: contrastCopy[locale].contrastSummary,
+  outlineTitle: outlineCopy[locale].outlineTitle, outlineSummary: outlineCopy[locale].outlineSummary,
+  layoutTitle: layoutCopy[locale].layoutTitle, layoutSummary: layoutCopy[locale].layoutSummary,
+  zIndexTitle: zIndexCopy[locale].zIndexTitle, zIndexSummary: zIndexCopy[locale].zIndexSummary,
+  fontTitle: fontInspectorCopy[locale].fontTitle, fontSummary: fontInspectorCopy[locale].fontSummary,
+  liveCssTitle: liveCssCopy[locale].liveCssTitle, liveCssSummary: liveCssCopy[locale].liveCssSummary
+});
 let state = "loading";
 let page;
 let ruleId;
@@ -258,7 +296,137 @@ language.addEventListener("change", () => {
 });
 render();
 setupSeo(language);
+setupCatalog(language, (locale, key) => messages[locale][key], [
+  ["CSS-01", "#open-inspector", "HTML & CSS", "HTML & CSS"],
+  ["CSS-04-JS", '[data-tool="live-js"]', "HTML & CSS", "HTML & CSS"],
+  ["CSS-04", "#open-live-css", "HTML & CSS", "HTML & CSS"],
+  ["UI-01", "#open-responsive", "Giao diện & QA", "UI & QA"],
+  ["CSS-03", "#open-font-inspector", "HTML & CSS", "HTML & CSS"],
+  ["UI-07", "#open-edit-page", "Giao diện & QA", "UI & QA"],
+  ["UI-05", "#open-contrast", "Giao diện & QA", "UI & QA"],
+  ["UI-06", '[data-tool="palette"]', "Giao diện & QA", "UI & QA"],
+  ["CSS-07", "#open-outline", "HTML & CSS", "HTML & CSS"],
+  ["CSS-06", "#open-layout", "HTML & CSS", "HTML & CSS"],
+  ["CSS-05", "#open-z-index", "HTML & CSS", "HTML & CSS"],
+  ["CSS-02", "#open-ruler", "HTML & CSS", "HTML & CSS"],
+  ["UI-02", "#open-pixel-perfect", "Giao diện & QA", "UI & QA"],
+  ["UI-04", "#open-overflow", "Giao diện & QA", "UI & QA"],
+  ["NET-06", '[data-tool="cache"]', "API & Debug", "API & Debug"],
+  ["DATA-01", "#open-json-formatter", "Tiện ích dữ liệu", "Data", "NET-03"],
+  ["NET-07", '[data-tool="storage"]', "API & Debug", "API & Debug"],
+  ["NEWS-03", '[data-tool="media"]', "Báo điện tử", "News"],
+  ["NEWS-01", '[data-tool="article"]', "Báo điện tử", "News"],
+  ["NEWS-04", '[data-tool="paragraph"]', "Báo điện tử", "News"],
+  ...setupExtraTools(language)
+]);
+const tabTools = [
+  ["inspector", "inspector", inspectorCopy, startElementInspector, null,
+    { loading: "inspectorLoading", unsupported: "inspectorUnsupported", error: "inspectorError" }],
+  ["live-css", "live-css", liveCssCopy, startLiveCss],
+  ["responsive", "responsive", {
+    vi: { ...responsiveCopy.vi, ...responsiveLabels.vi },
+    en: { ...responsiveCopy.en, ...responsiveLabels.en }
+  }, startResponsiveViewer],
+  ["font-inspector", "font", fontInspectorCopy, startElementInspector, fontInspectorOptions],
+  ["edit-page", "edit-page", editPageCopy, startElementInspector, editPageOptions],
+  ["contrast", "contrast", contrastCopy, startElementInspector, contrastOptions],
+  ["outline", "outline", outlineCopy, startHtmlOutline],
+  ["layout", "layout", layoutCopy, startElementInspector, layoutOptions],
+  ["z-index", "z-index", zIndexCopy, startElementInspector, zIndexOptions],
+  ["ruler", "ruler", rulerCopy, startElementInspector, rulerOptions],
+  ["pixel-perfect", "pixel", pixelPerfectCopy, startPixelPerfect],
+  ["overflow", "overflow", overflowCopy, startOverflowDetector]
+];
+for (const [button, status, copy, func, options, keys] of tabTools) {
+  setupTabTool(document.querySelector("#open-" + button), document.querySelector("#" + status + "-launch-status"),
+    language, copy, keys ?? { loading: "loading", unsupported: "unsupported", error: "error" },
+    async (tab, locale) => {
+      const [injection] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id }, func, args: [options ? options(locale) : { ...copy[locale], locale }]
+      });
+      if (injection?.result !== true) throw new Error();
+    });
+}
 
+setupCacheCleaner(language);
+setupStorageManager(language);
+setupPaletteExtractor(language);
+setupLiveJsEditor(language);
+setupMediaExtractor(language);
+setupArticleInspector(language);
+setupParagraphInspector(language);
+const openJsonFormatter = document.querySelector("#open-json-formatter");
+const jsonFormatterError = document.querySelector("#json-formatter-error");
+openJsonFormatter.addEventListener("click", async () => {
+  openJsonFormatter.disabled = true;
+  jsonFormatterError.hidden = true;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id || !/^https?:\/\//i.test(tab.url ?? "")) throw new Error();
+    const params = new URLSearchParams({ lang: language.value });
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: openJsonFormatterDialog,
+      args: [chrome.runtime.getURL("json-formatter.html?" + params), messages[language.value].jsonFormatterTitle]
+    });
+    if (!injection?.result) throw new Error();
+    window.close();
+  } catch {
+    jsonFormatterError.hidden = false;
+  } finally {
+    openJsonFormatter.disabled = false;
+  }
+});
+
+function openJsonFormatterDialog(url, title) {
+  if (globalThis.devWorkbenchJsonFormatter) return globalThis.devWorkbenchJsonFormatter;
+
+  const host = document.createElement("div");
+  host.dataset.devWorkbenchOverlay = "json-formatter";
+  const shadow = host.attachShadow({ mode: "open" });
+  const dialog = document.createElement("dialog");
+  dialog.setAttribute("aria-label", title);
+  Object.assign(dialog.style, {
+    boxSizing: "border-box", padding: "0", border: "0", borderRadius: "16px",
+    width: "min(1100px, calc(100vw - 24px))", height: "min(900px, calc(100dvh - 24px))",
+    overflow: "hidden", boxShadow: "0 16px 64px #0005"
+  });
+
+  const frame = document.createElement("iframe");
+  frame.src = url;
+  frame.title = title;
+  frame.allow = "clipboard-write";
+  Object.assign(frame.style, { display: "block", width: "100%", height: "100%", border: "0" });
+  dialog.append(frame);
+  shadow.append(dialog);
+  const extensionOrigin = new URL(url).origin;
+
+  const opened = new Promise(resolve => {
+    const timeout = setTimeout(() => dialog.close(), 4000);
+    function receive(event) {
+      if (event.source !== frame.contentWindow || event.origin !== extensionOrigin) return;
+      if (event.data === "dev-workbench-json-formatter-ready") {
+        clearTimeout(timeout);
+        frame.focus();
+        resolve(true);
+      }
+      if (event.data === "dev-workbench-json-formatter-close") dialog.close();
+    }
+    window.addEventListener("message", receive);
+    dialog.addEventListener("close", () => {
+      clearTimeout(timeout);
+      window.removeEventListener("message", receive);
+      host.remove();
+      delete globalThis.devWorkbenchJsonFormatter;
+      resolve(false);
+    }, { once: true });
+
+    document.documentElement.append(host);
+    dialog.showModal();
+  });
+  globalThis.devWorkbenchJsonFormatter = opened;
+  return opened;
+}
 const openScreenshot = document.querySelector("#open-screenshot");
 const screenshotError = document.querySelector("#screenshot-error");
 openScreenshot.addEventListener("click", async () => {

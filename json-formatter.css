@@ -1,0 +1,11 @@
+.json-editors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+#close { margin-inline-start: auto; }
+textarea { display: block; width: 100%; min-height: 230px; resize: vertical; font: 13px/1.5 Consolas, monospace; margin: 6px 0; }
+button, input, textarea { border: 1px solid var(--workbench-border); border-radius: var(--workbench-control-radius); padding: 5px 7px; background: white; color: inherit; }
+button { margin: 2px; font: inherit; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+#tree { max-height: 450px; overflow: auto; overflow-wrap: anywhere; }
+#tree code { white-space: pre-wrap; }
+.json-node > div:last-child { padding-left: 14px; }
+#tree summary { cursor: pointer; }
+#status { font-size: 14px; }

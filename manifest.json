@@ -8,6 +8,7 @@
     "activeTab",
     "clipboardWrite",
     "scripting",
+    "userScripts",
     "storage",
     "unlimitedStorage"
   ],
@@ -15,6 +16,7 @@
     "http://*/*",
     "https://*/*"
   ],
+  "optional_permissions": ["webRequest"],
   "content_scripts": [
     {
       "matches": ["https://www.tiktok.com/*"],
@@ -26,7 +28,7 @@
     },
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["json-viewer.js"],
+      "js": ["json-engine.js", "json-viewer.js"],
       "css": ["json-viewer.css"]
     },
     {
@@ -42,7 +44,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["screenshot.html"],
+      "resources": ["screenshot.html", "json-formatter.html"],
       "matches": ["http://*/*", "https://*/*"]
     }
   ],

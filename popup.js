@@ -59,6 +59,12 @@ const messages = {
     switchLabel: "Allow CORS in this tab", languageLabel: "Language",
     settings: "Settings", jsonSetting: "Automatic JSON viewer",
     jsonSettingHelp: "Highlight JSON and collapse nested sections when you open a URL in a tab.",
+    youtubeFloat: "YouTube floating player",
+    youtubeFloatHelp: "Keep watching when you scroll past the video.",
+    youtubeFloatPosition: "Position",
+    youtubeFloatTopRight: "Top right", youtubeFloatTopLeft: "Top left",
+    youtubeFloatBottomRight: "Bottom right", youtubeFloatBottomLeft: "Bottom left",
+    youtubeFloatWidth: "Width",
     youtubeVolume: "Scroll to adjust YouTube volume",
     youtubeVolumeHelp: "Hover over the video player and scroll up to raise the volume or down to lower it.",
     youtubeVolumeStep: "Volume change per scroll notch (%)",
@@ -211,6 +217,34 @@ function setupRangeSetting(id, setting, error, formatValue) {
 }
 
 setupRangeSetting("youtube-volume-step", "youtubeVolumeStep", youtubeVolumeError, value => value + "%");
+const youtubeFloatError = document.getElementById("youtube-float-error");
+const youtubeFloatPosition = document.getElementById("youtube-float-position");
+let savedYoutubeFloatPosition = "bottom-right";
+setupAutoScrollToggle("youtube-float", "youtubeFloatEnabled");
+setupRangeSetting("youtube-float-width", "youtubeFloatWidth", youtubeFloatError, value => value + " px");
+
+chrome.storage.local.get({ youtubeFloatPosition: "bottom-right" }).then(settings => {
+  if ([...youtubeFloatPosition.options].some(option => option.value === settings.youtubeFloatPosition)) {
+    savedYoutubeFloatPosition = settings.youtubeFloatPosition;
+  }
+  youtubeFloatPosition.value = savedYoutubeFloatPosition;
+  youtubeFloatPosition.disabled = false;
+}).catch(() => { youtubeFloatError.hidden = false; });
+
+youtubeFloatPosition.addEventListener("change", async () => {
+  youtubeFloatPosition.disabled = true;
+  youtubeFloatError.hidden = true;
+  try {
+    await chrome.storage.local.set({ youtubeFloatPosition: youtubeFloatPosition.value });
+    savedYoutubeFloatPosition = youtubeFloatPosition.value;
+  } catch {
+    youtubeFloatError.hidden = false;
+    youtubeFloatPosition.value = savedYoutubeFloatPosition;
+  } finally {
+    youtubeFloatPosition.disabled = false;
+  }
+});
+
 function formatMinutes(value) {
   return new Intl.NumberFormat(language.value, { style: "unit", unit: "minute" }).format(value);
 }

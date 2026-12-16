@@ -299,6 +299,30 @@
       <button type="button" id="json-toggle" class="switch" role="switch" aria-checked="false" aria-labelledby="json-setting-label" aria-describedby="json-setting-help" disabled></button>
     </div>
   </div>
+  <section class="panel" aria-labelledby="youtube-float-label">
+    <div class="setting-row">
+      <div>
+        <h3 id="youtube-float-label" data-key="youtubeFloat">Trình phát nổi YouTube</h3>
+        <p id="youtube-float-help" data-key="youtubeFloatHelp">Tiếp tục xem khi cuộn xuống qua khung video.</p>
+      </div>
+      <button type="button" id="youtube-float-toggle" class="switch" role="switch" aria-checked="false" aria-labelledby="youtube-float-label" aria-describedby="youtube-float-help" disabled></button>
+    </div>
+    <div class="setting-row">
+      <label for="youtube-float-position" data-key="youtubeFloatPosition">Vị trí</label>
+      <select id="youtube-float-position" disabled>
+        <option value="top-right" data-key="youtubeFloatTopRight">Trên phải</option>
+        <option value="top-left" data-key="youtubeFloatTopLeft">Trên trái</option>
+        <option value="bottom-right" data-key="youtubeFloatBottomRight">Dưới phải</option>
+        <option value="bottom-left" data-key="youtubeFloatBottomLeft">Dưới trái</option>
+      </select>
+    </div>
+    <div class="setting-row range-setting">
+      <label for="youtube-float-width" data-key="youtubeFloatWidth">Chiều rộng</label>
+      <span id="youtube-float-width-value" aria-hidden="true">360 px</span>
+      <input id="youtube-float-width" type="range" min="240" max="960" step="10" value="360" disabled>
+    </div>
+    <p id="youtube-float-error" data-key="settingsError" role="alert" hidden>Không thể cập nhật cài đặt. Hãy mở lại tiện ích để thử lại.</p>
+  </section>
   <section class="panel" aria-labelledby="youtube-volume-label">
     <div class="setting-row">
       <div>

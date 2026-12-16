@@ -16,3 +16,83 @@
 #movie_player > .dev-workbench-youtube-volume[hidden] {
   display: none;
 }
+
+.dev-workbench-youtube-float-anchor {
+  pointer-events: none;
+  visibility: hidden;
+}
+
+#movie_player.dev-workbench-youtube-float {
+  position: fixed !important;
+  inset: var(--dw-youtube-float-top) auto auto var(--dw-youtube-float-left) !important;
+  width: var(--dw-youtube-float-width) !important;
+  height: var(--dw-youtube-float-height) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  visibility: visible !important;
+  transform: scale(var(--dw-youtube-float-scale)) !important;
+  transform-origin: top left;
+  z-index: 2147483646 !important;
+  border-radius: calc(10px / var(--dw-youtube-float-scale));
+  box-shadow: 0 2px 16px #0009;
+  background: #000;
+}
+
+#movie_player.dev-workbench-youtube-float::backdrop {
+  pointer-events: none;
+}
+
+#movie_player.dev-workbench-youtube-float .ytp-progress-bar-container {
+  touch-action: none;
+}
+
+#movie_player .dev-workbench-youtube-seek-marker {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  width: calc(10px / var(--dw-youtube-float-scale));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ff0033;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+#movie_player > .dev-workbench-youtube-float-close {
+  position: absolute;
+  top: calc(6px / var(--dw-youtube-float-scale));
+  right: calc(6px / var(--dw-youtube-float-scale));
+  z-index: 101;
+  display: grid;
+  place-items: center;
+  width: calc(30px / var(--dw-youtube-float-scale));
+  height: calc(30px / var(--dw-youtube-float-scale));
+  padding: 0;
+  border: 1px solid #fff8;
+  border-radius: 50%;
+  background: #151515e6;
+  color: #fff;
+  cursor: pointer;
+}
+
+#movie_player > .dev-workbench-youtube-float-close::before {
+  content: "";
+  width: calc(12px / var(--dw-youtube-float-scale));
+  aspect-ratio: 1;
+  background:
+    linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
+}
+
+#movie_player > .dev-workbench-youtube-float-close:hover {
+  background: #444;
+}
+
+#movie_player > .dev-workbench-youtube-float-close:focus-visible {
+  outline: 2px solid #fff;
+}

@@ -61,7 +61,8 @@ const messages = {
     occurrences: "lần xuất hiện", more: "Xem thêm", imageSource: "Nguồn ảnh (image_src)",
     schema: "Schema.org (itemtype)", preview: "Xem ảnh chia sẻ", imageError: "Không tải được ảnh.",
     performance: "Kiểm tra hiệu năng", html: "Kiểm tra HTML", css: "Kiểm tra CSS",
-    sharing: "Kiểm tra Open Graph", rich: "Kiểm tra kết quả nhiều định dạng",
+    sharing: "Kiểm tra Open Graph", zaloSharing: "Kiểm tra hiển thị khi chia sẻ trên Zalo",
+    rich: "Kiểm tra kết quả nhiều định dạng",
     structured: "Kiểm tra dữ liệu có cấu trúc", external: "Các công cụ bên ngoài mở trong tab mới và nhận URL của trang."
   },
   en: {
@@ -80,7 +81,8 @@ const messages = {
     occurrences: "occurrences", more: "Show more", imageSource: "Image source (image_src)",
     schema: "Schema.org (itemtype)", preview: "Preview sharing image", imageError: "Could not load the image.",
     performance: "Performance check", html: "HTML validation", css: "CSS validation",
-    sharing: "Open Graph check", rich: "Rich results test",
+    sharing: "Open Graph check", zaloSharing: "Check how the page appears when shared on Zalo",
+    rich: "Rich results test",
     structured: "Structured data validation", external: "External tools open in a new tab and receive the page URL."
   }
 };
@@ -290,11 +292,15 @@ export function setupSeo(language) {
       const url = new URL(data.url);
       url.username = url.password = url.hash = "";
       const address = encodeURIComponent(url.href);
+      const zalo = new URL("https://developers.zalo.me/tools/debug-sharing");
+      // Zalo decodes q again after reading it with URLSearchParams.
+      zalo.searchParams.set("q", address);
       const tools = [
         ["PageSpeed Insights", copy.performance, `https://pagespeed.web.dev/analysis?url=${address}`],
         ["W3C Markup Validator", copy.html, `https://validator.w3.org/check?uri=${address}`],
         ["W3C CSS Validator", copy.css, `https://jigsaw.w3.org/css-validator/validator?uri=${address}`],
         ["Facebook Sharing Debugger", copy.sharing, `https://developers.facebook.com/tools/debug/?q=${address}`],
+        ["Zalo Sharing Debugger", copy.zaloSharing, zalo.href],
         ["Google Rich Results Test", copy.rich, `https://search.google.com/test/rich-results?url=${address}`],
         ["Schema Markup Validator", copy.structured, `https://validator.schema.org/#url=${address}`]
       ];

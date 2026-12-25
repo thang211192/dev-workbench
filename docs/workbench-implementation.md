@@ -50,7 +50,7 @@ Manifest V3 phiên bản 1.3.2. JavaScript ES modules trong popup, trình chỉn
 | UI-04 Overflow Detector | `overflow-detector.js` | partial. Phân nhóm tràn nghi ngờ và vùng cắt riêng; fixture phân loại đã chạy. RTL và các layout phức tạp còn mở. |
 | NET-06 Cache Cleaner | `cache-cleaner.js` | partial. Chọn và xác nhận xóa đúng cache trong Cache Storage theo origin. HTTP browser cache nằm ngoài phạm vi triển khai hiện tại. |
 | NET-03 / DATA-01 | `json-engine.js`, `json-viewer.js`, `json-formatter.*` | partial. Viewer tự động và formatter độc lập dùng chung tokenizer. UI có format, minify, validate, cây, tìm và copy. Chưa chạy clipboard/download và fixture lớn trong trình duyệt. |
-| NET-07 Web Storage Manager | `storage-manager.js` | partial. Đọc tên khóa, thay thế, xóa có xác nhận cho localStorage/sessionStorage. Cookie chưa triển khai, giá trị cũ luôn che. |
+| NET-07 Web Storage Manager | `storage-manager.js` | partial. Hiển thị tên khóa và giá trị, thay thế, xóa có xác nhận cho localStorage/sessionStorage. Cookie chưa triển khai. |
 | NEWS-03 Media Extractor | `media-extractor.js` | partial. Nguồn DOM, filter, copy URL và export JSON; srcset giữ dữ liệu thô. Không đọc nội dung iframe hoặc media chỉ thấy ở network. |
 | NEWS-01 Article Inspector | `article-inspector.js`, `workbench-report.js` | partial. Metadata, vùng chọn, chỉnh thủ công và bằng chứng. PublisherId nhập tay; profile domain và so sánh nguồn mâu thuẫn còn mở. |
 | NEWS-04 Paragraph Inspector | `paragraph-inspector.js`, `workbench-report.js` | partial. DOM P, Text P và số đoạn trước marker. Quy tắc phân loại là heuristic, chưa có cấu hình theo website. |

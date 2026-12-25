@@ -5,24 +5,24 @@ export const storageCopy = {
     storageTitle: "Quản lý Web Storage", storageSummary: "Xem và sửa localStorage hoặc sessionStorage",
     storageRefresh: "Tải lại", storageKey: "Khóa", storageValue: "Giá trị thay thế",
     storageSave: "Ghi giá trị", storageDelete: "Xóa khóa", storageConfirm: "Xác nhận xóa",
-    storageCancel: "Hủy", storageNote: "Giá trị hiện tại được che. Ghi giá trị sẽ tạo hoặc thay thế khóa."
+    storageCancel: "Hủy", storageNote: "Giá trị hiện tại hiển thị cạnh từng khóa. Ghi giá trị sẽ tạo hoặc thay thế khóa."
   },
   en: {
     storageTitle: "Web Storage Manager", storageSummary: "Inspect and edit localStorage or sessionStorage",
     storageRefresh: "Refresh", storageKey: "Key", storageValue: "Replacement value",
     storageSave: "Write value", storageDelete: "Delete key", storageConfirm: "Confirm deletion",
-    storageCancel: "Cancel", storageNote: "Current values are masked. Writing a value creates or replaces the key."
+    storageCancel: "Cancel", storageNote: "The current value appears next to each key. Writing a value creates or replaces the key."
   }
 };
 const statusCopy = {
   vi: { loading: "Đang đọc…", unsupported: "Hãy mở trang HTTP/HTTPS có thể truy cập.",
     error: "Không thể truy cập Web Storage. Hãy kiểm tra trang nguồn rồi thử lại.",
     empty: "Không có khóa.", saved: "Đã ghi giá trị.", deleted: "Đã xóa khóa.",
-    verify: "Xóa khóa này?", mask: "Giá trị đã che", keys: "Số khóa hiển thị" },
+    verify: "Xóa khóa này?", emptyValue: "(Giá trị trống)", keys: "Số khóa hiển thị" },
   en: { loading: "Reading…", unsupported: "Open an accessible HTTP/HTTPS page.",
     error: "Could not access Web Storage. Check the source page and try again.",
     empty: "No keys found.", saved: "Value written.", deleted: "Key deleted.",
-    verify: "Delete this key?", mask: "Value masked", keys: "Keys shown" }
+    verify: "Delete this key?", emptyValue: "(Empty value)", keys: "Keys shown" }
 };
 
 function accessStorage(kind, operation, expectedOrigin, key, value) {
@@ -30,9 +30,14 @@ function accessStorage(kind, operation, expectedOrigin, key, value) {
   const storage = kind === "sessionStorage" ? sessionStorage : localStorage;
   if (operation === "write") storage.setItem(key, value);
   if (operation === "delete") storage.removeItem(key);
-  const keys = [];
-  for (let index = 0; index < Math.min(storage.length, 500); index++) keys.push(storage.key(index));
-  return keys;
+  const entries = [];
+  for (let index = 0; index < Math.min(storage.length, 500); index++) {
+    const name = storage.key(index);
+    if (name === null) continue;
+    const currentValue = storage.getItem(name);
+    if (currentValue !== null) entries.push([name, currentValue]);
+  }
+  return entries;
 }
 
 export function setupStorageManager(language) {
@@ -49,16 +54,16 @@ export function setupStorageManager(language) {
   let busy = false;
   let chosenKey = null;
   let message = "loading";
-  let keys = [];
+  let entries = new Map();
 
   function sync() {
     const copy = statusCopy[language.value];
     const reviewing = !confirmation.hidden;
-    status.textContent = message ? copy[message] : copy.keys + " " + keys.length;
+    status.textContent = message ? copy[message] : copy.keys + " " + entries.size;
     prompt.textContent = copy.verify + " " + JSON.stringify(chosenKey);
     byId("refresh").disabled = kind.disabled = busy;
     byId("save").disabled = !target || busy || reviewing;
-    byId("delete").disabled = !target || busy || reviewing || !keys.includes(key.value);
+    byId("delete").disabled = !target || busy || reviewing || !entries.has(key.value);
     byId("confirm").disabled = busy;
     byId("cancel").disabled = busy;
     byId("key").disabled = byId("value").disabled = busy || reviewing;
@@ -67,19 +72,20 @@ export function setupStorageManager(language) {
 
   function render() {
     list.replaceChildren();
-    for (const entry of keys) {
+    for (const [name, currentValue] of entries) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = JSON.stringify(entry);
-      const copy = statusCopy[language.value];
-      button.setAttribute("aria-label", JSON.stringify(entry) + " · " + copy.mask);
+      button.textContent = JSON.stringify(name);
       button.addEventListener("click", () => {
-        key.value = entry;
+        key.value = name;
         value.value = "";
         sync();
       });
       const item = document.createElement("li");
-      item.append(button, " ••••");
+      const displayedValue = document.createElement("span");
+      displayedValue.className = "storage-current-value";
+      displayedValue.textContent = currentValue || statusCopy[language.value].emptyValue;
+      item.append(button, " ", displayedValue);
       list.append(item);
     }
     sync();
@@ -94,7 +100,7 @@ export function setupStorageManager(language) {
     try {
       if (operation === "list") {
         target = undefined;
-        keys = [];
+        entries.clear();
         origin.textContent = "";
         key.value = value.value = "";
         const tab = await activeWebTab();
@@ -105,20 +111,20 @@ export function setupStorageManager(language) {
         });
         target = { tabId: tab.id, documentIds: [injection.documentId] };
         origin.textContent = expectedOrigin;
-        keys = injection.result;
-        message = keys.length ? "" : "empty";
+        entries = new Map(injection.result);
+        message = entries.size ? "" : "empty";
       } else {
         const [injection] = await chrome.scripting.executeScript({
           target, func: accessStorage, args: [kind.value, operation, origin.textContent, key.value, value.value]
         });
-        keys = injection.result;
+        entries = new Map(injection.result);
         message = operation === "write" ? "saved" : "deleted";
         value.value = "";
       }
     } catch {
       message = "error";
       target = undefined;
-      keys = [];
+      entries.clear();
       origin.textContent = "";
     } finally {
       busy = false;
@@ -134,7 +140,7 @@ export function setupStorageManager(language) {
   language.addEventListener("change", render);
   byId("save").addEventListener("click", () => run("write"));
   byId("delete").addEventListener("click", () => {
-    if (!keys.includes(key.value)) return;
+    if (!entries.has(key.value)) return;
     chosenKey = key.value;
     confirmation.hidden = false;
     sync();

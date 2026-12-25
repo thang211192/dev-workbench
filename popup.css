@@ -93,6 +93,7 @@ summary { cursor: pointer; }
 #cache-view button { border: 1px solid var(--workbench-border); border-radius: 6px; background: var(--workbench-surface); padding: 5px; color: inherit; font: inherit; }
 
 #storage-list { max-height: 180px; overflow: auto; padding-left: 18px; }
+#storage-list .storage-current-value { white-space: pre-wrap; }
 #storage-view { overflow-wrap: anywhere; }
 #storage-view label { display: grid; margin: 6px 0; }
 #storage-view button, #storage-view input, #storage-view textarea { border: 1px solid var(--workbench-border); border-radius: 6px; background: var(--workbench-surface); padding: 5px; color: inherit; font: inherit; overflow-wrap: anywhere; }

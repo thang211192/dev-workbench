@@ -371,15 +371,26 @@ try {
     assert.equal(context.pages().length, beforeEditTabs);
     await fixture.locator("#edit-fixture").evaluate(node => node.remove());
 
-    await fixture.evaluate(() => sessionStorage.setItem("test-key", "fixture-secret"));
+    const storedValue = '<b>fixture value</b>\nSecond line';
+    await fixture.evaluate(value => {
+      localStorage.setItem("empty-key", "");
+      sessionStorage.setItem("test-key", value);
+    }, storedValue);
     await popup.locator('[data-tool="storage"]').click();
+    await popup.locator("#storage-kind").selectOption("localStorage");
+    const emptyRow = popup.locator("#storage-list li").filter({ hasText: "empty-key" });
+    await emptyRow.waitFor();
+    assert.equal(await emptyRow.locator("span").textContent(), locale === "vi" ? "(Giá trị trống)" : "(Empty value)");
     await popup.locator("#storage-kind").selectOption("sessionStorage");
-    await popup.locator("#storage-list button").filter({ hasText: "test-key" }).click();
-    assert.doesNotMatch(await popup.locator("#storage-view").textContent(), /fixture-secret/);
+    const storageRow = popup.locator("#storage-list li").filter({ hasText: "test-key" });
+    await storageRow.locator("button").click();
+    assert.equal(await storageRow.locator("span").textContent(), storedValue);
+    assert.equal(await storageRow.locator("b").count(), 0);
     await popup.locator("#storage-value").fill("changed");
     await popup.locator("#storage-save").click();
     await popup.locator("#storage-status").filter({ hasText: /Value written|Đã ghi giá trị/ }).waitFor();
     assert.equal(await fixture.evaluate(() => sessionStorage.getItem("test-key")), "changed");
+    assert.equal(await storageRow.locator("span").textContent(), "changed");
     await popup.locator("#storage-delete").click();
     await popup.locator("#storage-cancel").click();
     assert.equal(await fixture.evaluate(() => sessionStorage.getItem("test-key")), "changed");

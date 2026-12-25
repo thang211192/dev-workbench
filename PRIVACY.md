@@ -25,7 +25,7 @@ This policy applies to the Dev Workbench extension for Microsoft Edge.
 - **Pixel Perfect, Overflow Detector and JSON Formatter:** Process the selected local image, current layout, or pasted JSON in browser memory.
 - **Cache Cleaner:** Lists and deletes selected Cache Storage names for the origin shown after confirmation. The extension does not retain the cache names.
 
-- **Web Storage Manager:** Lists localStorage and sessionStorage key names and writes or deletes only the key you specify.
+- **Web Storage Manager:** Shows localStorage and sessionStorage keys and values in the extension popup. Writes and deletes apply to the key you specify.
 - **Media, Article and Paragraph Inspectors:** Read the relevant URLs, metadata or article text from the current top-level document on demand. Reports stay in memory unless you copy or download them.
 - **Additional page and network tools:** On request, the extension reads page structure, resource timing, accessibility findings, and available ad or analytics signals. Console Monitor keeps recent messages in frame memory until stopped or navigated away. API Tester, Redirect Checker, Broken Link Checker, Sitemap Checker and Article Compare contact the selected URLs or resources they discover, omitting browser credentials. API Tester sends headers and body you explicitly enter. Redirect Checker can request optional access to observe the redirects of its own request. Tracking reports omit identification parameters. A Network Blocker rule lives in the browser session until reset or the tab closes.
 - **Data utilities:** Pasted text, tokens and selected files are processed in memory. The extension writes outputs to the clipboard or a download when you choose.
@@ -65,7 +65,7 @@ Chính sách này áp dụng cho tiện ích Dev Workbench trên Microsoft Edge.
 - **So khớp thiết kế, kiểm tra tràn ngang và định dạng JSON:** Xử lý ảnh được chọn, bố cục hiện tại hoặc JSON nhập trong bộ nhớ trình duyệt.
 - **Dọn bộ đệm trang:** Liệt kê và xóa các mục Cache Storage đã chọn của origin hiển thị sau khi xác nhận. Tiện ích không lưu tên cache.
 
-- **Quản lý Web Storage:** Liệt kê tên khóa localStorage và sessionStorage. Khi bạn ghi hoặc xóa, chỉ khóa đã chỉ định được thay đổi.
+- **Quản lý Web Storage:** Hiển thị khóa và giá trị của localStorage và sessionStorage trong popup tiện ích. Khi bạn ghi hoặc xóa, chỉ khóa đã chỉ định được thay đổi.
 - **Trích xuất media, kiểm tra bài viết và đoạn văn:** Đọc URL, metadata hoặc văn bản liên quan của khung chính khi được yêu cầu. Báo cáo nằm trong bộ nhớ, trừ khi bạn sao chép hoặc tải xuống.
 - **Công cụ trang và mạng bổ sung:** Khi được yêu cầu, tiện ích đọc cấu trúc trang, thời gian tải, kết quả kiểm tra tiếp cận và tín hiệu quảng cáo hoặc đo lường mà trình duyệt cung cấp. Console Monitor giữ tin nhắn gần đây trong bộ nhớ khung tới khi dừng hoặc điều hướng. Công cụ thử API, kiểm tra chuyển hướng, liên kết hỏng, sitemap và so sánh bài viết gửi yêu cầu đến URL đã chọn hoặc tài nguyên tìm được, bỏ thông tin xác thực của trình duyệt. API Tester gửi header và body bạn nhập. Redirect Checker có thể yêu cầu quyền tùy chọn để quan sát các bước chuyển hướng của yêu cầu do chính công cụ gửi. Báo cáo tracking bỏ tham số nhận dạng. Quy tắc Network Blocker tồn tại trong phiên đến khi đặt lại hoặc đóng tab.
 - **Tiện ích dữ liệu:** Văn bản, token và tệp được xử lý trong bộ nhớ. Tiện ích ghi kết quả vào clipboard hoặc tệp tải về khi bạn chọn.

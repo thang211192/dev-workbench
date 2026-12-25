@@ -31,7 +31,7 @@ Tỉ lệ cắt lấy từ chiều rộng ảnh chụp chia cho `innerWidth`, n�
 
 - Lớp phủ chuyển sang chế độ làm việc: chỉ còn thanh tiến trình nhỏ ở đáy ("Đang chụp toàn trang: phần 2/6…") kèm nút **Hủy** (Esc cũng chỉ hủy lần chụp, Esc lần hai mới đóng). Lớp phủ chỉ ẩn trong khoảnh khắc chụp mỗi khung. Trang được cuộn từng khung, mỗi khung chụp qua background và ghép trên canvas theo vị trí cuộn thật. Hủy trả lại trang như cũ, không mở trình chỉnh sửa và báo "Đã hủy chụp toàn trang"; lớp phủ vẫn mở ở chế độ chụp vùng. Cuộn chuột trên trang bị chặn trong lúc chụp.
 - Thanh cuộn của trang được ẩn tạm để không lặp lại trong từng khung. Khung đầu tiên giữ thanh điều hướng như khi mở đầu trang. Trước khi chụp từng khung tiếp theo, tiện ích kiểm tra lại vị trí CSS sau khi cuộn và tạm ẩn các phần tử `fixed`/`sticky` mà không đổi bố cục, kể cả menu chỉ chuyển sang cố định khi cuộn và nút lên đầu trang có hiệu ứng mờ dần (ví dụ lapphap.vn). Nếu bắt đầu khi trang đang cuộn dở, tiện ích chờ thêm ở đầu trang để các nút chỉ hiện khi cuộn có thời gian biến mất trước khung đầu tiên. Nếu khung cuối chồng lên khung trước, chỉ phần ảnh mới được ghép. Tỉ lệ ngang và dọc được tính từ kích thước bitmap thực tế để các đường ghép không bị thiếu hàng pixel ở mức thu phóng hoặc tỉ lệ hiển thị lẻ. Khi chụp xong, hủy hoặc gặp lỗi, kiểu phần tử và vị trí cuộn ban đầu được khôi phục.
-- Chrome giới hạn khoảng hai lần chụp mỗi giây nên khoảng cách giữa các khung là khoảng 600 ms. Ảnh bị giới hạn 16.000 pixel chiều cao; trang dài hơn sẽ bị cắt ở mức này và trình chỉnh sửa hiện thông báo "Trang rất dài nên ảnh bị cắt ở 16.000 px" (thông điệp mở trình chỉnh sửa mang trường `notice: "truncated"`). Cần giữ nguyên tab nguồn trong lúc chụp.
+- Chrome giới hạn khoảng hai lần chụp mỗi giây nên khoảng cách giữa các khung là khoảng 600 ms. Tiện ích đo lại chiều cao sau mỗi khung để chụp tiếp phần nội dung đã tải thêm. Nếu ảnh vượt 16.000 pixel chiều cao, tiện ích thu nhỏ đồng đều hai chiều để giữ toàn bộ trang và báo trong trình chỉnh sửa. Tiện ích tạm tắt điểm dừng cuộn CSS trong lúc chụp để ghép liên tục giữa các khung. Cần giữ nguyên tab nguồn trong lúc chụp.
 - Trang cuộn trong khung riêng: nếu cửa sổ không cuộn nhưng có một phần tử cuộn dọc chiếm ít nhất 40% khung nhìn, phần tử lớn nhất đó được cuộn và ghép thay cho cửa sổ (thanh cuộn của nó cũng bị ẩn tạm bằng thuộc tính `data-dev-workbench-scroll`, vị trí cuộn được khôi phục). Ảnh chỉ gồm vùng của phần tử đó. Nếu không có phần tử phù hợp, chỉ chụp phần đang nhìn thấy.
 - Kết quả mở trong trình chỉnh sửa để chú thích.
 
@@ -92,7 +92,7 @@ Xem trước dùng CSS (nền, lề, bóng, bo góc, thanh địa chỉ bọc qu
 
 ## Kiểm tra khi nâng cấp
 
-- Xem ảnh: mở ảnh toàn trang dài, cuộn dọc, phóng to và thu nhỏ, chọn 100% và Vừa chiều rộng, rồi nhấn Esc để quay lại chỉnh sửa. Kiểm tra ảnh đã cắt hoặc có chú thích và giao diện tiếng Việt lẫn tiếng Anh.
+- Xem ảnh: mở ảnh toàn trang dài, cuộn dọc, phóng to và thu nhỏ, chọn 100% và Vừa chiều rộng, rồi nhấn Esc để quay lại chỉnh sửa. Kiểm tra toàn bộ nút Đóng còn nhìn thấy khi cửa sổ hẹp và trang nguồn có thanh cuộn. Thử ảnh đã cắt hoặc có chú thích và giao diện tiếng Việt lẫn tiếng Anh.
 - Che dữ liệu nhạy cảm: từng loại mẫu (kể cả số thẻ sai Luhn không bị che), ô mật khẩu, chữ nằm dưới màn hình khi chụp toàn trang, Sao chép/Lưu có mosaic thật trong file, Đánh dấu ảnh giữ nguyên ảnh và cho xóa từng vùng, và Hoàn tác tất cả.
 - Thiết bị: từng cỡ, xoay, thu nhỏ khi cửa sổ nhỏ, trang cấm nhúng, và vùng chọn khớp khung.
 - Ghi chú/mã nhúng/ghép ảnh: dán mẫu vào GitHub, GitLab và Jira thật, mã nhúng dán vào README, mở file SVG, và ghép hai ảnh có chú thích theo cả hai cách xếp.
@@ -105,7 +105,7 @@ Xem trước dùng CSS (nền, lề, bóng, bo góc, thanh địa chỉ bọc qu
 - Ảnh gần đây: lưu sau lần chụp, mở lại có đủ chú thích và vùng cắt, xóa từng ảnh/tất cả, giới hạn 10 ảnh, tắt lưu, và tên file có domain cùng ngày giờ.
 - Khung tô nền/bo góc/nét đứt, chữ nền đặc/bóng, sửa chữ đã đặt, và đổi kiểu cho chú thích đang chọn.
 - Chụp vùng: kéo theo hai chiều, kéo ra ngoài biên trang và kiểm tra kích thước PNG (khớp vùng chọn nhân tỉ lệ hiển thị). Thử Sao chép, Lưu, Đánh dấu ảnh, chọn lại vùng và Esc.
-- Chụp toàn trang: thanh tiến trình đếm đúng, nút Hủy và Esc dừng hẳn và khôi phục vị trí cuộn, trang cuộn trong khung riêng (ứng dụng web có body cố định), và thông báo khi ảnh bị cắt ở 16.000 px.
+- Chụp toàn trang: thanh tiến trình đếm đúng, nút Hủy và Esc dừng hẳn và khôi phục vị trí cuộn, trang cuộn trong khung riêng (ứng dụng web có body cố định), nội dung tải thêm khi cuộn và thông báo khi ảnh được thu nhỏ. Kiểm tra ảnh vẫn có phần cuối trang sau khi thu nhỏ.
 - Chụp màn hình hiển thị và chụp toàn trang với trang ngắn, trang dài, trang có header cố định và trang vượt 16.000 pixel; kiểm tra không có đường nối, thanh cuộn hay header lặp, và vị trí cuộn được khôi phục.
 - Vẽ khung chữ nhật, tròn, ôvan theo nhiều hướng kéo, đổi màu (ô màu chung áp dụng cho mọi công cụ), hoàn tác và kiểm tra khung hiển thị đúng trong PNG.
 - Đánh số bước: đặt vài số liên tiếp (kể cả từ 10 trở lên), hoàn tác rồi đặt lại để kiểm tra số được dùng lại, đổi màu, và kiểm tra chấm đúng vị trí trong PNG.

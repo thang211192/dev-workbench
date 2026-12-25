@@ -53,7 +53,7 @@ const messages = {
     copyError: "Không sao chép được ảnh. Bạn có thể tải ảnh.",
     loadError: "Không mở được ảnh. Hãy chụp lại từ tab nguồn.",
     saveError: "Không tạo được ảnh. Hãy thử lại.",
-    truncated: "Trang rất dài nên ảnh bị cắt ở 16.000 px."
+    scaled: "Ảnh đã được thu nhỏ để giữ toàn bộ chiều dài trang."
   },
   en: {
     title: "Screenshot",
@@ -109,7 +109,7 @@ const messages = {
     copyError: "Could not copy the image. You can download it.",
     loadError: "Could not open the image. Capture it again from the source tab.",
     saveError: "Could not create the image. Try again.",
-    truncated: "The page is very long, so the image was cut at 16,000 px."
+    scaled: "The image was scaled down to include the full length of the page."
   }
 };
 
@@ -1645,7 +1645,7 @@ function applyRedactions(list) {
 async function openCapture(dataUrl, redactionRects = [], notice) {
   image = await createImageBitmap(await (await fetch(dataUrl)).blob());
   showImage({ x: 0, y: 0, width: image.width, height: image.height });
-  if (notice === "truncated") report(copy.truncated);
+  if (notice === "scaled") report(copy.scaled);
   const blurred = redactionRects.length ? applyRedactions(redactionRects) : 0;
   recordCapture(dataUrl).then(() => { if (blurred) flushPersist(); });
 }

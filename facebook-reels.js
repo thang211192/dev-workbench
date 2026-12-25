@@ -2,7 +2,7 @@
   const setting = "facebookReelsEnabled";
   const durationSetting = "facebookReelsMaxDurationMinutes";
   const backgroundTargetKey = "devWorkbenchReelsBackgroundTarget";
-  const defaultMaxMinutes = 60;
+  const defaultMaxMinutes = 25;
   const retryDelay = 3000;
   const maxAttempts = 3;
   const nextLabels = new Set(["next reel", "next video", "reel tiếp theo", "video tiếp theo"]);
@@ -13,6 +13,7 @@
   let active;
   let lastUserInput = -Infinity;
   let pendingCheck = 0;
+  let pendingRetry = 0;
   let playingAtBlur;
   let continueInBackground = false;
   let watchdog = 0;
@@ -21,6 +22,7 @@
   function updateEnabled(value) {
     enabled = value !== false;
     active = undefined;
+    clearTimeout(pendingRetry);
     playingAtBlur = undefined;
     continueInBackground = false;
     observer.disconnect();
@@ -103,16 +105,16 @@
     return closest;
   }
 
-  function advance(video, retry) {
+  function advance(video, triedButton) {
     const card = reelCard(video);
     // A retry skips the button because Facebook may wait to render before it moves.
-    for (const button of retry ? [] : document.querySelectorAll("button, [role='button']")) {
+    for (const button of triedButton ? [] : document.querySelectorAll("button, [role='button']")) {
       const label = (button.getAttribute("aria-label") || button.title || "").trim().toLowerCase();
       const isNext = nextLabels.has(label) || (nextCardLabels.has(label) && card?.contains(button));
       if (isNext && !button.disabled &&
           button.getAttribute("aria-disabled") !== "true" && isVisible(button)) {
         button.click();
-        return true;
+        return "button";
       }
     }
 
@@ -158,6 +160,7 @@
         video, path: location.pathname, source: video.currentSrc, time: 0,
         advanced: false, attempts: 0, playAttempts: 0, playAttemptAt: -Infinity
       };
+      clearTimeout(pendingRetry);
     }
   }
 
@@ -195,15 +198,21 @@
 
   function isSponsored(card) {
     if (!card) return false;
-    for (const label of card.querySelectorAll("span, a, [aria-label]")) {
-      const aria = label.getAttribute("aria-label")?.trim().toLowerCase();
-      const text = label.textContent.trim().toLowerCase();
+    for (const label of card.querySelectorAll("span, a, div, [aria-label]")) {
+      const aria = normalizeLabel(label.getAttribute("aria-label") ?? "");
+      const text = label.matches("div") && label.childElementCount ? "" : normalizeLabel(label.textContent);
       if (!sponsoredLabels.has(aria) && !sponsoredLabels.has(text)) continue;
-      if (document.hidden ? !label.closest("[hidden], [aria-hidden='true']") : isVisible(label)) {
+      if (document.hidden ? label.getClientRects().length && getComputedStyle(label).visibility === "visible"
+        : isVisible(label)) {
         return true;
       }
     }
     return false;
+  }
+
+  function normalizeLabel(label) {
+    return label.replace(/\p{Cf}/gu, "").normalize("NFC").trim()
+      .replace(/\s+/g, " ").replace(/[·.]+$/, "").trimEnd().toLowerCase();
   }
 
   function exceedsDuration(video, card) {
@@ -225,11 +234,13 @@
   }
 
   function advanceOnce(video) {
-    const retry = active.attempts > 0;
+    if (active.attempts >= maxAttempts) return;
     active.attempts++;
     active.advanced = true;
     active.advancedAt = performance.now();
-    if (!advance(video, retry)) active.advanced = false;
+    if (advance(video, active.triedButton) === "button") active.triedButton = true;
+    clearTimeout(pendingRetry);
+    if (active.attempts < maxAttempts) pendingRetry = setTimeout(scheduleCheck, retryDelay);
   }
 
   function continuePlayback(video, now) {
@@ -262,8 +273,8 @@
       const now = performance.now();
       const background = document.hidden && continueInBackground;
       if (active.advanced) {
-        // Facebook may ignore a click or scroll until a hidden tab renders again.
-        if (background && now - active.advancedAt >= retryDelay && active.attempts < maxAttempts) {
+        // A visible Next button can also accept a click without changing the Reel.
+        if (active.attempts < maxAttempts && now - active.advancedAt >= retryDelay) {
           advanceOnce(video);
         }
         return;

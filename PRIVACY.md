@@ -32,7 +32,7 @@ This policy applies to the Dev Workbench extension for Microsoft Edge.
 
 ### Where data is stored and shared
 
-The SEO report is generated locally. Opening an external SEO tool sends the page URL to that service. Opening a social image preview requests the image from its host.
+The SEO report is generated locally. Opening an external SEO tool sends the page URL to that service. Opening Social Preview automatically requests preview images from their hosts.
 
 Dev Workbench runs locally. It has no developer-operated data collection endpoint, telemetry, advertising, or user account. The extension does not automatically send or sell page content, screenshots, URLs, or copied data. Clipboard items and PNG files are handed to the browser or operating system when requested. If you paste or send them into another app, that app handles the content under its own privacy terms.
 
@@ -72,7 +72,7 @@ Chính sách này áp dụng cho tiện ích Dev Workbench trên Microsoft Edge.
 
 ### Lưu trữ và chia sẻ
 
-Báo cáo SEO được tạo cục bộ. Khi mở công cụ SEO bên ngoài, dịch vụ đó nhận URL của trang. Khi xem trước ảnh chia sẻ, trình duyệt tải ảnh từ máy chủ lưu trữ ảnh.
+Báo cáo SEO được tạo cục bộ. Khi mở công cụ SEO bên ngoài, dịch vụ đó nhận URL của trang. Khi mở Xem trước khi chia sẻ, trình duyệt tự tải ảnh xem trước từ máy chủ lưu trữ ảnh.
 
 Dev Workbench hoạt động cục bộ. Tiện ích không dùng máy chủ thu thập dữ liệu của nhà phát triển, đo lường từ xa, quảng cáo hoặc tài khoản người dùng. Tiện ích không tự động gửi hay bán nội dung trang, ảnh chụp, URL hoặc dữ liệu đã sao chép. Trình duyệt hoặc hệ điều hành nhận dữ liệu clipboard hay file PNG khi bạn yêu cầu. Nếu bạn dán hoặc gửi nội dung sang ứng dụng khác, ứng dụng đó xử lý nội dung theo chính sách riêng.
 

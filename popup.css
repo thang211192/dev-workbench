@@ -231,4 +231,5 @@ details.catalog-group { margin: 0; border: 1px solid var(--workbench-border); bo
 .extra-dialog canvas, .extra-dialog img { display: block; max-width: 100%; height: auto; }
 .extra-preview { display: grid; padding: 10px; gap: 4px; border: 1px solid #d7c8ef; border-radius: 8px; margin-block: 8px; }
 .extra-preview p { margin: 0; }
+.extra-preview img { display: block; max-width: 100%; height: auto; }
 .extra-preview small { overflow-wrap: anywhere; }

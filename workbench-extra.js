@@ -10,7 +10,7 @@ const copy = {
     invalid: "Dữ liệu đầu vào không hợp lệ hoặc vượt giới hạn.", timeout: "Đã hết thời gian xử lý.", canceled: "Đã hủy.",
     copied: "Đã sao chép.", active: "Đang hoạt động trong tab này.", stopped: "Đã đặt lại trong tab này.",
     tab: "Hãy mở công cụ trên tab HTTP hoặc HTTPS.", mutate: "Yêu cầu này có thể thay đổi dữ liệu trên máy chủ. Gửi yêu cầu?",
-    mock: "Áp dụng phản hồi giả trong tab kiểm thử này?", image: "Tải ảnh xem trước", highlight: "Đánh dấu trên trang",
+    mock: "Áp dụng phản hồi giả trong tab kiểm thử này?", highlight: "Đánh dấu trên trang",
     jump: "Nhảy cấp đề mục", missing: "Thiếu dữ liệu", same: "Giống nhau", different: "Khác nhau", textOnly: "Tệp nhị phân. Dùng nút tải xuống.",
     limit: "Đầu ra đã đạt giới hạn hiển thị.", noChain: "Trình duyệt chưa cung cấp chi tiết cho toàn bộ chuỗi.",
     title: "Tiêu đề", description: "Sapo / mô tả", content: "Nội dung", author: "Tác giả", media: "Đa phương tiện",
@@ -21,7 +21,7 @@ const copy = {
     invalid: "Input is invalid or exceeds a limit.", timeout: "The operation timed out.", canceled: "Canceled.",
     copied: "Copied.", active: "Running in this tab.", stopped: "Reset in this tab.",
     tab: "Open this tool on an HTTP or HTTPS tab.", mutate: "This request may change server data. Send it?",
-    mock: "Apply the mock response in this test tab?", image: "Load preview image", highlight: "Highlight on the page",
+    mock: "Apply the mock response in this test tab?", highlight: "Highlight on the page",
     jump: "Skipped heading level", missing: "Missing data", same: "Same", different: "Different", textOnly: "Binary file. Use the download button.",
     limit: "Output reached the display limit.", noChain: "The browser did not provide details for the full chain.",
     title: "Title", description: "Standfirst / description", content: "Content", author: "Author", media: "Media",
@@ -262,6 +262,7 @@ function download(name, blob) {
 
 function openTool(tool, locale) {
   const [id, vi, en] = tool;
+  const autoScan = id === "SEO-05";
   const label = copy[locale];
   const local = (a, b) => locale === "vi" ? a : b;
   const tabPromise = chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => tab).catch(() => null);
@@ -306,7 +307,7 @@ function openTool(tool, locale) {
   const cancel = button(() => job?.abort());
   cancel.textContent = label.cancel;
   cancel.disabled = true;
-  actions.append(primary);
+  if (!autoScan) actions.append(primary);
   if (readTools.has(id)) addAction(label.read, () => run("read"));
   if (monitors.has(id)) addAction(label.stop, () => run("stop"));
   if (extraExamples[id]) addAction(label.example, () => {
@@ -345,6 +346,7 @@ function openTool(tool, locale) {
     dialog.remove();
   });
   dialog.showModal();
+  if (autoScan) run("scan");
   tabPromise.then(tab => {
     if (!dialog.open || job || !tab?.url || !/^https?:\/\//i.test(tab.url)) return;
     const defaultKey = id === "SEO-10" ? "site" : id === "NET-11" || id === "NEWS-07" ? "url" : null;
@@ -419,6 +421,7 @@ function openTool(tool, locale) {
         error.name === "TimeoutError" || error.message === "timeout" ? label.timeout : error.message === "tab" ? label.tab : label.failed;
     } finally {
       lock.forEach(node => { node.disabled = node === cancel; });
+      if (autoScan) form.remove();
       job = null;
     }
   }
@@ -478,16 +481,12 @@ function openTool(tool, locale) {
         preview.className = "extra-preview";
         preview.append(element("small", card.platform), element("strong", card.title), element("p", card.description), element("small", card.url));
         if (card.image) {
-          const load = button(() => {
-            const image = element("img");
-            image.alt = card.title;
-            image.referrerPolicy = "no-referrer";
-            image.addEventListener("error", () => { status.textContent = label.failed; });
-            image.src = card.image;
-            load.replaceWith(image);
-          });
-          load.textContent = label.image;
-          preview.append(load);
+          const image = element("img");
+          image.alt = card.title;
+          image.referrerPolicy = "no-referrer";
+          image.addEventListener("error", () => { status.textContent = label.failed; });
+          image.src = card.image;
+          preview.append(image);
         }
         resultContent.append(preview);
       }

@@ -68,7 +68,7 @@ export const extraNotes = {
   "NET-13": ["Prototype cho trang được phép kiểm thử. Chỉ fetch trong khung chính, khớp URL đầy đủ và phương thức. Dừng để khôi phục.", "Prototype for an authorized test page. Applies to main-frame fetch, matching the full URL and method. Stop to restore."],
   "SEO-02": ["Các tín hiệu lấy từ HTML hiện tại. Trạng thái lập chỉ mục thực tế cần xác minh riêng.", "Signals come from the current HTML. Verify actual search indexing separately."],
   "SEO-04": ["Kết quả kiểm tra cú pháp JSON. Điều kiện rich results cần kiểm tra riêng.", "Results describe JSON syntax. Rich-result eligibility requires a separate check."],
-  "SEO-05": ["Thẻ mô phỏng từ metadata của trang. Nền tảng có thể hiển thị khác. Ảnh chỉ tải khi bạn chọn.", "Cards simulate page metadata. Platforms may render differently. Images load only on request."],
+  "SEO-05": ["Thẻ mô phỏng từ metadata của trang. Nền tảng có thể hiển thị khác.", "Cards simulate page metadata. Platforms may render differently."],
   "SEO-06": ["Tối đa 50 URL duy nhất, 4 yêu cầu song song. 404/410 được đánh dấu hỏng. Các phản hồi bị chặn hoặc hết thời gian là chưa xác minh.", "Checks up to 50 unique URLs with four concurrent requests. Marks 404/410 broken. Blocked responses and timeouts are unverified."],
   "SEO-08": ["Đo từ dữ liệu trình duyệt còn lưu và sự kiện mới. INP là ước lượng trong phiên, không thay thế CrUX hoặc Lighthouse.", "Uses buffered browser entries and new observations. Session INP is an estimate and cannot replace CrUX or Lighthouse."],
   "SEO-09": ["Hiển thị tối đa 500 mục Resource Timing. null là số liệu không có hoặc bị giới hạn.", "Shows up to 500 Resource Timing entries. Null indicates unavailable or restricted data."],

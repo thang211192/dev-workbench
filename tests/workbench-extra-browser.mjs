@@ -13,7 +13,8 @@ const fixture = createServer((req, res) => {
   const paths = {
     "/ok": ["application/json", '{"ok":true}'],
     "/robots.txt": ["text/plain", "Sitemap: /sitemap.xml"],
-    "/frame": ["text/html", '<title>Frame</title><p>child</p>']
+    "/frame": ["text/html", '<title>Frame</title><p>child</p>'],
+    "/share.svg": ["image/svg+xml", '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>']
   };
   const origin = "http://" + req.headers.host;
   if (req.url === "/mutation" && req.method === "POST") {
@@ -38,6 +39,7 @@ const fixture = createServer((req, res) => {
   }
   res.writeHead(200, { "Content-Type": "text/html" }).end(`<!doctype html><html lang="en"><head><title>Fixture</title>
     <meta name="description" content="Fixture description"><meta property="og:title" content="Sharing fixture"><meta name="author" content="Alice">
+    <meta property="og:image" content="/share.svg">
     <script type="application/ld+json">{"@type":"NewsArticle","headline":"Structured headline"}</script></head>
     <body><article><h1>Fixture heading</h1><h3>Skipped heading</h3><p>${req.url === "/other" ? "Second text" : "First text"}</p>
     <img src="/missing"><div id="fixture-slot" data-ad-slot="fixture-slot"></div></article><a href="/ok">Good</a><a href="/missing">Missing</a>
@@ -142,7 +144,15 @@ try {
       if (id === "NET-10") await formInput(dialog, "filter", "/ok");
       if (id === "NEWS-05") await formInput(dialog, "input", '<p onclick="alert(1)">Clean</p><script>unsafe()</script>');
       if (id === "SEO-10") await formInput(dialog, "site", url);
-      await dialog.locator("button[type=submit]").click();
+      if (id === "SEO-05") {
+        assert.equal(await dialog.locator("button[type=submit]").count(), 0);
+        await popup.waitForFunction(() => {
+          const images = [...document.querySelectorAll('dialog[data-extra-tool="SEO-05"] .extra-preview img')];
+          return images.length === 3 && images.every(image => image.complete && image.naturalWidth > 0);
+        }, undefined, { timeout: 7000 });
+      } else {
+        await dialog.locator("button[type=submit]").click();
+      }
       if (id === "NET-13") await dialog.getByRole("button", { name: language === "vi" ? "Xác nhận" : "Confirm", exact: true }).click();
       const read = dialog.getByRole("button", { name: language === "vi" ? "Đọc kết quả" : "Read results", exact: true });
       if (id === "NET-05") {

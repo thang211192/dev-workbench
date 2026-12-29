@@ -54,6 +54,10 @@ export const extraFields = {
     field("height", "Chiều cao viewport (px)", "Viewport height (px)", "number", "720")],
   "DATA-13": [input],
   "DATA-14": [field("input", "JWT gồm ba phần", "Three-part JWT", "textarea")],
+  "DATA-15": [choice("type", "Loại mã", "Code type", "css", [
+    ["css", "CSS", "CSS"], ["js", "JavaScript", "JavaScript"]
+  ]),
+    field("input", "Mã nguồn hoặc URL CSS/JS", "Source code or CSS/JS URL", "textarea")],
   "NEWS-05": [input, field("images", "Giữ ảnh hợp lệ", "Keep valid images", "checkbox", true),
     field("frames", "Giữ iframe HTTP(S) có sandbox", "Keep sandboxed HTTP(S) iframes", "checkbox"),
     field("removeEmbedded", "Xóa ảnh base64 thay vì chỉ báo cáo", "Remove base64 images instead of reporting them", "checkbox", true)],

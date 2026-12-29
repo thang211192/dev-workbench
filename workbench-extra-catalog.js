@@ -30,6 +30,7 @@ export const extraTools = [
   ["DATA-12", "Đổi đơn vị CSS", "CSS Unit Converter", "Đổi px, rem, em, vw và vh", "Convert px, rem, em, vw and vh"],
   ["DATA-13", "Tạo mã QR", "QR Code Generator", "Tạo mã QR PNG và SVG cục bộ", "Generate PNG and SVG QR codes locally"],
   ["DATA-14", "Giải mã JWT", "JWT Decoder", "Đọc header và payload trong bộ nhớ", "Read the header and payload in memory"],
+  ["DATA-15", "Nén CSS / JavaScript", "CSS / JavaScript Minifier", "Dán mã hoặc URL để nén CSS và JS", "Minify CSS and JS from pasted code or a URL"],
   ["NEWS-02", "Kiểm tra vị trí quảng cáo", "Ads Inspector", "Kiểm tra slot GPT và sự kiện render", "Inspect GPT slots and render events"],
   ["NEWS-05", "Làm sạch HTML", "HTML Cleaner", "Xem trước HTML đã loại nội dung không cần", "Preview cleaned HTML source"],
   ["NEWS-06", "Gỡ lỗi GA4", "GA4 Debugger", "Quan sát sự kiện và dấu hiệu gửi trùng", "Observe events and possible duplicates"],

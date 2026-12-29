@@ -28,10 +28,25 @@ export function formatHtml(source, compact) {
   return source;
 }
 
-export function formatCss(source, compact) {
+export function formatCss(source, compact, generatorOptions) {
   const ast = parseCss(source, { onParseError: error => { throw error; } });
   // Beautify the original to retain comments. The generator handles token boundaries for minification.
-  return compact ? generateCss(ast) : beautifyCss(source, { indent_size: 2 });
+  return compact ? generateCss(ast, generatorOptions) : beautifyCss(source, { indent_size: 2 });
+}
+
+export function minifyCss(source) {
+  return formatCss(source, true, {
+    decorator(handlers) {
+      // Custom properties and unfamiliar at-rule values can contain raw whitespace tokens.
+      const emit = handlers.emit;
+      handlers.emit = (value, type, generated) => {
+        if (!generated && /^[\t\n\r\f ]+$/.test(value)) value = " ";
+        if (value.startsWith("/*")) value = value.replace(/[\r\n\f]+/g, " ");
+        emit(value);
+      };
+      return handlers;
+    }
+  });
 }
 
 export function encodeBase64(bytes) {

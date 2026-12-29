@@ -14,7 +14,13 @@ const copy = {
     jump: "Nhảy cấp đề mục", missing: "Thiếu dữ liệu", same: "Giống nhau", different: "Khác nhau", textOnly: "Tệp nhị phân. Dùng nút tải xuống.",
     limit: "Đầu ra đã đạt giới hạn hiển thị.", noChain: "Trình duyệt chưa cung cấp chi tiết cho toàn bộ chuỗi.",
     title: "Tiêu đề", description: "Sapo / mô tả", content: "Nội dung", author: "Tác giả", media: "Đa phương tiện",
-    response: "Nội dung phản hồi" },
+    response: "Nội dung phản hồi",
+    minify: "Nén mã", pasteCode: "Hãy dán mã nguồn hoặc URL cần nén.", codeMinified: "Đã nén mã.",
+    codeLineBreaks: "Đã nén mã và giữ các dấu xuống dòng cần thiết.",
+    codeInvalid: "Không thể nén. Hãy kiểm tra cú pháp và loại mã đã chọn.",
+    codeLoading: "Đang tải mã nguồn…", codeFetchFailed: "Không thể tải mã từ URL này.",
+    codePage: "URL trả về trang HTML. Hãy dùng link trực tiếp đến mã CSS hoặc JavaScript.",
+    codeTooLarge: "Mã tải về vượt quá giới hạn 6 MB." },
   en: { run: "Run", scan: "Scan", send: "Send request", start: "Start", read: "Read results", stop: "Stop and reset",
     closed: "Close", cancel: "Cancel", confirm: "Confirm", clear: "Clear", copy: "Copy", example: "Example", save: "Download", output: "Results",
     busy: "Working…", done: "Results updated.", empty: "No data to display.", failed: "Could not finish. Check the input, permissions or connection and try again.",
@@ -25,7 +31,13 @@ const copy = {
     jump: "Skipped heading level", missing: "Missing data", same: "Same", different: "Different", textOnly: "Binary file. Use the download button.",
     limit: "Output reached the display limit.", noChain: "The browser did not provide details for the full chain.",
     title: "Title", description: "Standfirst / description", content: "Content", author: "Author", media: "Media",
-    response: "Response body" }
+    response: "Response body",
+    minify: "Minify", pasteCode: "Paste source code or a URL to minify.", codeMinified: "Code minified.",
+    codeLineBreaks: "Code minified with required line breaks preserved.",
+    codeInvalid: "Could not minify the code. Check the syntax and selected code type.",
+    codeLoading: "Downloading source code…", codeFetchFailed: "Could not download code from this URL.",
+    codePage: "This URL returned an HTML page. Use a direct CSS or JavaScript URL.",
+    codeTooLarge: "The downloaded source exceeds the 6 MB limit." }
 };
 const group = {
   NET: ["API & Debug", "API & Debug"],
@@ -125,12 +137,64 @@ function renderDiff(parent, parts) {
   return pre.textContent;
 }
 
+function isCodeUrl(value) {
+  return /^https?:\/\/\S+$/i.test(value.trim());
+}
+
+async function runMinifier(source, type, signal, locale) {
+  if (!source.trim()) return { value: null, statusKey: "pasteCode" };
+  let codeType;
+  if (isCodeUrl(source)) {
+    try {
+      const url = httpUrl(source.trim());
+      const { response, body, truncated } = await fetchWithLimit(url, {}, signal, 8000, 6000000);
+      if (!response.ok) {
+        return { value: null, status: `${copy[locale].codeFetchFailed} (HTTP ${response.status})` };
+      }
+      if (truncated) return { value: null, statusKey: "codeTooLarge" };
+      const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      if (mime === "text/html" || mime === "application/xhtml+xml" ||
+        /^\s*<(?:!doctype\s+html\b|html\b)/i.test(body)) {
+        return { value: null, statusKey: "codePage" };
+      }
+      const path = new URL(response.url || url.href).pathname;
+      if (mime === "text/css") codeType = "css";
+      else if (/\/(?:x-)?(?:java|ecma)script$/.test(mime ?? "")) codeType = "js";
+      else if (/\.css$/i.test(path)) codeType = "css";
+      else if (/\.[cm]?js$/i.test(path)) codeType = "js";
+      source = body;
+    } catch (error) {
+      signal.throwIfAborted();
+      if (error.name === "TimeoutError") throw error;
+      return { value: null, statusKey: "codeFetchFailed" };
+    }
+  }
+  try {
+    let value;
+    if ((codeType ?? type) === "js") {
+      const { minify } = await import("./vendor/terser.js");
+      signal.throwIfAborted();
+      ({ code: value } = await minify(source, { compress: false, mangle: false, format: { comments: false } }));
+    } else {
+      const { minifyCss } = await import("./workbench-data.js");
+      signal.throwIfAborted();
+      value = minifyCss(source);
+    }
+    const statusKey = /[\r\n\u2028\u2029]/.test(value) ? "codeLineBreaks" : "codeMinified";
+    return { value: value || null, statusKey, codeType };
+  } catch {
+    signal.throwIfAborted();
+    return { value: null, statusKey: "codeInvalid" };
+  }
+}
+
 async function runData(id, input, signal, locale) {
   if (id === "DATA-08") return { value: await regexResult(input, signal) };
-  const data = await import("./workbench-data.js");
-  signal.throwIfAborted();
   const source = input.input ?? "";
   if (source.length > 6000000 || (input.target?.length ?? 0) > 6000000) throw new RangeError();
+  if (id === "DATA-15") return runMinifier(source, input.type, signal, locale);
+  const data = await import("./workbench-data.js");
+  signal.throwIfAborted();
   try {
     switch (id) {
       case "DATA-02": return { value: data.formatHtml(source, input.mode === "minify") };
@@ -303,7 +367,8 @@ function openTool(tool, locale) {
   actions.className = "extra-actions";
   const primary = button(null, "extra-primary");
   primary.type = "submit";
-  primary.textContent = monitors.has(id) ? label.start : id === "NET-02" ? label.send : pageTools.has(id) ? label.scan : label.run;
+  primary.textContent = id === "DATA-15" ? label.minify
+    : monitors.has(id) ? label.start : id === "NET-02" ? label.send : pageTools.has(id) ? label.scan : label.run;
   const cancel = button(() => job?.abort());
   cancel.textContent = label.cancel;
   cancel.disabled = true;
@@ -340,6 +405,12 @@ function openTool(tool, locale) {
     event.preventDefault();
     run(monitors.has(id) ? "start" : "scan");
   });
+  if (id === "DATA-15") {
+    const source = controls.get("input").node;
+    source.addEventListener("input", event => {
+      if (event.inputType === "insertFromPaste" && isCodeUrl(source.value)) form.requestSubmit();
+    });
+  }
   let job;
   dialog.addEventListener("close", () => {
     job?.abort();
@@ -401,7 +472,7 @@ function openTool(tool, locale) {
     }
     const active = new AbortController();
     job = active;
-    status.textContent = label.busy;
+    status.textContent = id === "DATA-15" && isCodeUrl(input.input) ? label.codeLoading : label.busy;
     region.hidden = true;
     resultContent.replaceChildren();
     resultActions.replaceChildren();
@@ -414,6 +485,7 @@ function openTool(tool, locale) {
       active.signal.throwIfAborted();
       const result = await execute(id, action, input, tab, locale, active.signal, permission);
       active.signal.throwIfAborted();
+      if (result.codeType) controls.get("type").node.value = result.codeType;
       status.textContent = result.status ?? label[result.statusKey ?? "done"];
       renderResult(result, tab);
     } catch (error) {

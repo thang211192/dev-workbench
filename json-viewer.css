@@ -48,7 +48,25 @@ pre.dev-workbench-json {
 .dev-workbench-json-toggle[aria-expanded=true]::before { transform: rotate(90deg); }
 .dev-workbench-json-toggle:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .dev-workbench-json-toggle:focus-visible { outline: 2px solid currentColor; }
-.dev-workbench-json-children[hidden] + .dev-workbench-json-ellipsis::before {
+.dev-workbench-json-value-toggle {
+  margin-right: .5em;
+  padding: 0 .4em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--json-key);
+  font: inherit;
+  font-size: .85em;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dev-workbench-json-value-toggle::before { content: attr(aria-label); }
+.dev-workbench-json-value-toggle:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.dev-workbench-json-value-toggle:focus-visible { outline: 2px solid currentColor; }
+
+.dev-workbench-json-children[hidden] + .dev-workbench-json-ellipsis::before,
+.dev-workbench-json-string-tail[hidden] + .dev-workbench-json-ellipsis::before {
   content: "…";
   color: var(--json-key);
 }

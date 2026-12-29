@@ -28,6 +28,8 @@
 
 ## Mở và thu gọn
 
+- Giá trị chuỗi dài hơn 120 ký tự trong văn bản JSON được thu gọn mặc định và hiển thị phần đầu kèm dấu ba chấm. Bấm **Xem đầy đủ** để đọc toàn bộ giá trị, rồi bấm **Thu gọn** để trở về bản xem trước. Mỗi giá trị có trạng thái riêng. Nút hỗ trợ bàn phím và cập nhật nhãn theo ngôn ngữ đã chọn trong popup, kể cả khi tab JSON đang mở.
+
 - Mỗi object hoặc mảng có nội dung, kể cả phần tử gốc, bắt đầu ở trạng thái mở. `openGroup()` tạo nút mũi tên, đặt `aria-expanded="true"` và tạo một thẻ `span` chứa nội dung con.
 - Ngăn xếp `groups` lưu vùng đích của các cấp cha. Khi gặp dấu đóng của nhóm có nội dung, script trả vùng đích về cấp cha trước khi ghi dấu đóng. Hai dấu ngoặc nằm ngoài vùng ẩn.
 - Bấm nút đảo thuộc tính `hidden` của vùng con và cập nhật `aria-expanded`. CSS hiển thị dấu ba chấm giữa hai dấu ngoặc khi nhóm được thu gọn.
@@ -35,6 +37,8 @@
 - Nút hỗ trợ bàn phím theo hành vi mặc định của `button`. Nhãn truy cập dùng từ `JSON` cùng khóa gốc hoặc ký hiệu `{}` / `[]`, dùng chung cho cả hai ngôn ngữ.
 
 ## Kiểm tra khi nâng cấp
+
+- Mở [API Báo Đà Nẵng](https://baodanang.vn/api/static-page-content) và thử mở, thu gọn `data.header.menuHtml` bằng chuột và bàn phím. Đổi ngôn ngữ trong popup rồi kiểm tra nhãn trên tab JSON đang mở.
 
 - Tải lại tiện ích rồi mở JSON mẫu dưới dạng `text/plain` và `application/json`. Kiểm tra thụt dòng, màu cú pháp và thử mở/thu gọn object, mảng và nút gốc.
 - Thu gọn một mục con rồi đóng và mở mục cha. Kiểm tra mục con vẫn đóng và các nhánh bên cạnh vẫn thao tác độc lập.

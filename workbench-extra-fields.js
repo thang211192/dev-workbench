@@ -66,7 +66,6 @@ export const extraFields = {
 
 export const extraNotes = {
   "NET-02": ["Bỏ cookie và thông tin xác thực tự động. Chỉ gửi các header nhập tay được trình duyệt hỗ trợ. Dừng khi gặp redirect.", "Omits automatic credentials and cookies. Sends manually entered headers the browser supports. Stops at redirects."],
-  "NET-05": ["Chỉ ghi lỗi và cảnh báo mới trong các khung truy cập được. Tin nhắn có thể chứa dữ liệu của trang và chỉ giữ trong bộ nhớ khung.", "Records new errors and warnings in accessible frames. Messages may contain page data and are kept in frame memory."],
   "NET-10": ["Phạm vi là tab này, hostname khởi tạo và loại tài nguyên đã chọn. Đọc kết quả để xem số lượt khớp trình duyệt cung cấp.", "Scope is this tab, its initiating hostname and the selected resource types. Read results for any match count the browser provides."],
   "NET-11": ["Quyền tùy chọn cho phép ghi từng bước chuyển hướng. Nếu thiếu quyền, chỉ hiển thị phản hồi cuối và URL ban đầu.", "Optional permission enables per-hop capture. Without it, the tool shows the final response and starting URL."],
   "NET-13": ["Prototype cho trang được phép kiểm thử. Chỉ fetch trong khung chính, khớp URL đầy đủ và phương thức. Dừng để khôi phục.", "Prototype for an authorized test page. Applies to main-frame fetch, matching the full URL and method. Stop to restore."],

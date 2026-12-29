@@ -4,7 +4,8 @@
 
 - [manifest.json](../manifest.json) đăng ký content script và stylesheet cho tab HTTP/HTTPS. Script chạy ở khung chính theo cấu hình mặc định của Chrome.
 - [json-engine.js](../json-engine.js) được nạp trước viewer và cung cấp bộ tách token dùng chung với [JSON Formatter](json-formatter.md).
-- [json-viewer.js](../json-viewer.js) nhận diện, định dạng và tạo nút mở/thu gọn ngay trong tab.
+- [json-tree.js](../json-tree.js) dựng cây JSON có thể thu gọn. JSON Viewer và phần Phản hồi của [Theo dõi Console & API](console-monitor.md) cùng dùng bộ dựng cây này.
+- [json-viewer.js](../json-viewer.js) nhận diện phản hồi JSON và áp dụng cài đặt xem tự động ngay trong tab.
 - [json-viewer.css](../json-viewer.css) định kiểu khối JSON, màu cú pháp, nút thu gọn và giao diện tối theo tùy chọn hệ thống.
 - [popup.html](../popup.html) và [popup.js](../popup.js) đặt công tắc **Xem JSON tự động** trong màn hình **Cài đặt**, mở bằng bánh răng bên phải tiêu đề **Công cụ**. Nhãn và mô tả có cả tiếng Việt lẫn tiếng Anh.
 

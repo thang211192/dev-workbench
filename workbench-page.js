@@ -27,9 +27,6 @@ export async function inspectPage(id, action, options, locale) {
     addEventListener("pagehide", release, { once: true });
     globalThis[slot] = { data, dispose: release };
   }
-  function read() {
-    return state?.data ?? null;
-  }
   function headings() {
     let previous = 0;
     return query("h1,h2,h3,h4,h5,h6").slice(0, 1000).map((el, index) => {
@@ -69,37 +66,6 @@ export async function inspectPage(id, action, options, locale) {
   }
 
   switch (id) {
-    case "NET-05": {
-      if (action === "read") return read();
-      if (state) return true;
-      const entries = [];
-      const record = (type, value) => {
-        let message;
-        try { message = typeof value === "object" ? value?.message || Object.prototype.toString.call(value) : String(value); }
-        catch { message = ""; }
-        entries.push({ type, message: String(message).slice(0, 1000), time: new Date().toISOString(),
-          frame: window === window.top ? "top" : "iframe", origin: location.origin });
-        if (entries.length > 100) entries.shift();
-      };
-      const error = event => { if (typeof event.message === "string") record("error", event.message); };
-      const reject = event => record("unhandledrejection", event.reason);
-      const original = console.warn;
-      let active = true;
-      function warn(...args) {
-        if (active) record("warn", args[0]);
-        return Reflect.apply(original, this, args);
-      }
-      console.warn = warn;
-      addEventListener("error", error);
-      addEventListener("unhandledrejection", reject);
-      persist(entries, () => {
-        active = false;
-        if (console.warn === warn) console.warn = original;
-        removeEventListener("error", error);
-        removeEventListener("unhandledrejection", reject);
-      });
-      return true;
-    }
     case "NET-13": {
       state?.dispose();
       const original = fetch;

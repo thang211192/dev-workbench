@@ -5,6 +5,7 @@
   "description": "__MSG_description__",
   "permissions": [
     "declarativeNetRequestWithHostAccess",
+    "debugger",
     "activeTab",
     "clipboardWrite",
     "scripting",
@@ -28,7 +29,7 @@
     },
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["json-engine.js", "json-viewer.js"],
+      "js": ["json-engine.js", "json-tree.js", "json-viewer.js"],
       "css": ["json-viewer.css"]
     },
     {

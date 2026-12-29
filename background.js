@@ -1,5 +1,6 @@
 import { startScreenshotCapture } from "./screenshot-overlay.js";
 import { handleResponsiveAction } from "./responsive-viewer.js";
+import "./console-monitor-session.js";
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type !== "dev-workbench-responsive" || sender.id !== chrome.runtime.id ||

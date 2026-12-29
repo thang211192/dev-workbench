@@ -1,6 +1,7 @@
 import { extraTools } from "./workbench-extra-catalog.js";
 import { extraExamples, extraFields, extraNotes } from "./workbench-extra-fields.js";
 import { inspectPage } from "./workbench-page.js";
+import { injectConsoleMonitor } from "./console-monitor.js";
 import { blocker, checkLinks, checkRedirect, checkSitemap, fetchArticle, fetchWithLimit, httpUrl, requestOptions } from "./workbench-network.js";
 
 const copy = {
@@ -45,11 +46,11 @@ const group = {
   DATA: ["Tiện ích dữ liệu", "Data"],
   NEWS: ["Báo điện tử", "News"]
 };
-const pageTools = new Set(["NET-05", "NET-12", "NET-13", "SEO-02", "SEO-03", "SEO-04", "SEO-05", "SEO-06",
+const pageTools = new Set(["NET-12", "NET-13", "SEO-02", "SEO-03", "SEO-04", "SEO-05", "SEO-06",
   "SEO-07", "SEO-08", "SEO-09", "SEO-11", "SEO-12", "NEWS-02", "NEWS-06"]);
-const mainWorld = new Set(["NET-05", "NET-12", "NET-13", "NEWS-02"]);
-const monitors = new Set(["NET-05", "NET-10", "NET-13", "SEO-08", "NEWS-02"]);
-const readTools = new Set(["NET-05", "NET-10", "SEO-08", "NEWS-02"]);
+const mainWorld = new Set(["NET-12", "NET-13", "NEWS-02"]);
+const monitors = new Set(["NET-10", "NET-13", "SEO-08", "NEWS-02"]);
+const readTools = new Set(["NET-10", "SEO-08", "NEWS-02"]);
 
 function element(tag, value) {
   const node = document.createElement(tag);
@@ -76,16 +77,11 @@ function bounded(value, min, max, integer = false) {
 async function readPage(tab, id, action, input, locale) {
   if (!tab?.id || !/^https?:\/\//i.test(tab.url ?? "")) throw new Error("tab");
   const target = { tabId: tab.id };
-  if (id === "NET-05") target.allFrames = true;
   if (id === "SEO-12") {
     await chrome.scripting.executeScript({ target, files: ["vendor/axe.min.js"] });
   }
   const results = await chrome.scripting.executeScript({ target, world: mainWorld.has(id) ? "MAIN" : "ISOLATED",
     func: inspectPage, args: [id, action, input, locale] });
-  if (id === "NET-05" && action === "read") {
-    return results.flatMap(item => (item.result ?? []).map(entry => ({ frameId: item.frameId, ...entry })))
-      .sort((a, b) => a.time.localeCompare(b.time)).slice(-300);
-  }
   return results.find(item => item.frameId === 0)?.result;
 }
 
@@ -327,6 +323,7 @@ function download(name, blob) {
 function openTool(tool, locale) {
   const [id, vi, en] = tool;
   const autoScan = id === "SEO-05";
+  const autoConsole = id === "NET-05";
   const label = copy[locale];
   const local = (a, b) => locale === "vi" ? a : b;
   const tabPromise = chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => tab).catch(() => null);
@@ -372,7 +369,7 @@ function openTool(tool, locale) {
   const cancel = button(() => job?.abort());
   cancel.textContent = label.cancel;
   cancel.disabled = true;
-  if (!autoScan) actions.append(primary);
+  if (!autoScan && !autoConsole) actions.append(primary);
   if (readTools.has(id)) addAction(label.read, () => run("read"));
   if (monitors.has(id)) addAction(label.stop, () => run("stop"));
   if (extraExamples[id]) addAction(label.example, () => {
@@ -417,7 +414,7 @@ function openTool(tool, locale) {
     dialog.remove();
   });
   dialog.showModal();
-  if (autoScan) run("scan");
+  if (autoScan || autoConsole) run("scan");
   tabPromise.then(tab => {
     if (!dialog.open || job || !tab?.url || !/^https?:\/\//i.test(tab.url)) return;
     const defaultKey = id === "SEO-10" ? "site" : id === "NET-11" || id === "NEWS-07" ? "url" : null;
@@ -483,6 +480,17 @@ function openTool(tool, locale) {
       const permission = id === "NET-11" ? chrome.permissions.request({ permissions: ["webRequest"] }).catch(() => false) : false;
       const tab = await tabPromise;
       active.signal.throwIfAborted();
+      if (id === "NET-05") {
+        if (!tab?.id || !/^https?:\/\//i.test(tab.url ?? "")) throw new Error("tab");
+        const settings = await chrome.storage.local.get({ consoleMonitorSection: "console", consoleMonitorSameHost: true });
+        active.signal.throwIfAborted();
+        await injectConsoleMonitor(tab.id, locale, false, {
+          section: settings.consoleMonitorSection, sameHost: settings.consoleMonitorSameHost
+        });
+        dialog.close();
+        window.close();
+        return;
+      }
       const result = await execute(id, action, input, tab, locale, active.signal, permission);
       active.signal.throwIfAborted();
       if (result.codeType) controls.get("type").node.value = result.codeType;
@@ -493,7 +501,7 @@ function openTool(tool, locale) {
         error.name === "TimeoutError" || error.message === "timeout" ? label.timeout : error.message === "tab" ? label.tab : label.failed;
     } finally {
       lock.forEach(node => { node.disabled = node === cancel; });
-      if (autoScan) form.remove();
+      if (autoScan || autoConsole) form.remove();
       job = null;
     }
   }

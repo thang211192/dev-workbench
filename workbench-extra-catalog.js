@@ -1,7 +1,7 @@
 // ID, Vietnamese title, English title, Vietnamese summary, English summary.
 export const extraTools = [
   ["NET-02", "Thử API", "API Tester", "Gửi yêu cầu HTTP thủ công", "Send a manual HTTP request"],
-  ["NET-05", "Theo dõi console", "Console Monitor", "Ghi lỗi và cảnh báo mới trong tab", "Record new errors and warnings in this tab"],
+  ["NET-05", "Theo dõi Console & API", "Console & API Monitor", "Xem log và yêu cầu Fetch/XHR trực tiếp trên trang", "Watch console logs and Fetch/XHR requests live on the page"],
   ["NET-10", "Chặn tài nguyên", "Network Blocker", "Chặn theo URL và loại tài nguyên trong tab", "Block by URL and resource type in this tab"],
   ["NET-11", "Kiểm tra chuyển hướng", "Redirect Checker", "Kiểm tra chuyển hướng HTTP", "Inspect HTTP redirects"],
   ["NET-12", "Nhận diện công nghệ", "Technology Detector", "Tìm dấu hiệu framework và công cụ đo lường", "Find framework and analytics evidence"],

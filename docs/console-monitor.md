@@ -15,3 +15,5 @@ Khi tải lại trang hoặc chuyển sang trang cùng origin trong cùng tab, b
 Khi mở phiên mới, công cụ dùng thẻ **Console** hoặc **Fetch/XHR** và trạng thái ô **Chỉ tên miền hiện tại** bạn đã chọn gần nhất. Lần đầu mở mặc định là **Console** và bộ lọc tên miền được bật.
 
 Khi theo dõi, trình duyệt hiện thanh báo gỡ lỗi. Bấm **Cancel** trên thanh này sẽ dừng theo dõi và tự đóng bảng Console & API. Đóng bảng, đóng tab hoặc chuyển sang origin khác cũng kết thúc lượt theo dõi và xóa lịch sử của phiên.
+
+Khi bấm **Đóng** (**Close**), bảng biến mất ngay và công cụ ngắt debugger ngay khi kết nối được thiết lập, kể cả khi quá trình khởi tạo vẫn đang chạy. Chromium tự ẩn thanh **Cancel** khoảng 5 giây sau khi phiên debugger cuối cùng kết thúc. Thanh có thể tiếp tục hiện nếu công cụ vẫn đang theo dõi ở tab khác.

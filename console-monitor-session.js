@@ -70,13 +70,15 @@ function release(session, message) {
   send(session, message);
 }
 
-async function stop(session) {
+async function stop(session, message = { state: "stopped" }) {
   if (session.stopping) return;
   session.stopping = true;
-  await session.ready;
+  clearTimeout(session.timer);
+  // Detach as soon as attach completes, even if domain setup is still pending.
+  if (!session.attached) await session.attaching.catch(() => {});
   if (monitors.get(session.target.tabId) !== session) return;
   if (session.attached) await chrome.debugger.detach(session.target).catch(() => {});
-  release(session, { state: "stopped" });
+  release(session, message);
 }
 
 function start(tabId, origin, preferences) {
@@ -88,18 +90,21 @@ function start(tabId, origin, preferences) {
       sameHost: preferences.sameHost !== false, query: "" }
   };
   monitors.set(tabId, session);
-  session.ready = (async () => {
+  session.attaching = chrome.debugger.attach(session.target, "1.3").then(() => {
+    session.attached = true;
+  });
+  void (async () => {
     try {
-      await chrome.debugger.attach(session.target, "1.3");
-      session.attached = true;
-      if (session.stopping) return;
+      await session.attaching;
+      if (session.stopping || monitors.get(tabId) !== session) return;
       await enable(session.target, session);
       if (session.stopping || monitors.get(tabId) !== session) return;
       session.state = "live";
       send(session, { state: "live" });
     } catch {
-      if (session.attached) await chrome.debugger.detach(session.target).catch(() => {});
-      release(session, { state: "failed" });
+      if (!session.stopping && monitors.get(tabId) === session) {
+        await stop(session, { state: "failed" });
+      }
     }
   })();
   return session;

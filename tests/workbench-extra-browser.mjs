@@ -270,8 +270,23 @@ try {
         await expectText(panel.locator('li[data-level="error"]'), "fixture while minimized " + language);
         await panel.getByRole("button", { name: language === "vi" ? "Xóa log" : "Clear logs", exact: true }).click();
         await panel.getByText(language === "vi" ? "Chưa có log." : "No log entries.", { exact: true }).waitFor();
+        await worker.evaluate(() => {
+          const detach = chrome.debugger.detach.bind(chrome.debugger);
+          globalThis.monitorDetachComplete = false;
+          chrome.debugger.detach = async target => {
+            await detach(target);
+            globalThis.monitorDetachComplete = true;
+          };
+        });
         await panel.getByRole("button", { name: language === "vi" ? "Đóng" : "Close", exact: true }).click();
         await panel.waitFor({ state: "detached" });
+        await worker.evaluate(async () => {
+          const deadline = Date.now() + 2000;
+          while (!globalThis.monitorDetachComplete) {
+            if (Date.now() >= deadline) throw new Error("Debugger remained attached after monitor close");
+            await new Promise(resolve => setTimeout(resolve, 25));
+          }
+        });
         console.log(language, id, "OK");
         continue;
       }
